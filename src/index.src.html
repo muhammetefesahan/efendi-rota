@@ -45,13 +45,18 @@
       <button class="ikon" id="konum" title="Konumum" aria-label="Konumumu kullan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
     </div>
     <button class="degis" id="degis" title="Yer değiştir" aria-label="Başlangıç ile varışı değiştir"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg></button>
+    <div class="alan ara-alan" data-uc="V" id="araSatir" hidden>
+      <span class="nokta v" aria-hidden="true"></span>
+      <input id="girV" autocomplete="off" placeholder="Ara durak (önce buraya uğra)" aria-label="Ara durak">
+      <button class="ikon" id="araSil" title="Ara durağı kaldır" aria-label="Ara durağı kaldır"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    </div>
     <div class="alan" data-uc="B">
       <span class="nokta b" aria-hidden="true"></span>
       <input id="girB" autocomplete="off" placeholder="Nereye?" aria-label="Nereye">
       <button class="ikon" id="temizle" title="Temizle" aria-label="Her şeyi temizle"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <ul id="oneri" class="oneri" role="listbox" hidden></ul>
-    <p class="ipucu" id="ipucu">Haritada bir yere dokunarak da seçebilirsin.</p>
+    <p class="ipucu" id="ipucu"><span>Haritada bir yere dokunarak da seçebilirsin.</span><button type="button" id="araEkle" class="ara-ekle">+ Ara durak</button></p>
   </section>
 
   <section class="ayar">

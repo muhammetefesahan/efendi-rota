@@ -6,6 +6,11 @@ const TURLER = [
   ['metrobus', 'Metrobüs', '#d9d9d9'], ['ferry', 'Vapur', '#5fd7ff'], ['funicular', 'Füniküler', '#8aa33a'], ['cable', 'Teleferik', '#e07a5f'],
 ];
 const TUR_AD = Object.fromEntries(TURLER.map((t) => [t[0], t[1]]));
+// "en yakın ..." için türler: [tür, görünen ad, renk, aramada eşleşen kelimeler]
+const YAKIN_TUR = [
+  ['marmaray', 'Marmaray', '#3fb6e8', ['marmaray', 'banliyo', 'tren']], ['metro', 'Metro', '#e32119', ['metro']],
+  ['metrobus', 'Metrobüs', '#d9d9d9', ['metrobus']], ['tram', 'Tramvay', '#1f6fd0', ['tramvay']], ['ferry', 'İskele', '#5fd7ff', ['iskele', 'vapur']],
+];
 const HIZLI = [
   ['Taksim', 41.0369, 28.9850], ['Sultanahmet', 41.0054, 28.9768], ['Galata Kulesi', 41.0256, 28.9742],
   ['Kadıköy Çarşı', 40.9906, 29.0260], ['Beşiktaş', 41.0430, 29.0060], ['Üsküdar Sahil', 41.0265, 29.0145],
@@ -136,12 +141,12 @@ function pinEl(renk, harf) {
   d.innerHTML = `<svg viewBox="0 0 34 44"><path d="M17 43C17 43 3 27 3 16a14 14 0 0 1 28 0c0 11-14 27-14 27z" fill="${renk}"/><path d="M17 41C17 41 5 26.5 5 16A12 12 0 0 1 17 4" fill="rgba(255,255,255,.12)"/><circle cx="17" cy="16" r="6.5" fill="#0d0709"/><text x="17" y="20" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="10" fill="${renk}">${harf}</text></svg>`;
   return d;
 }
-const isaret = { A: null, B: null };
+const isaret = { A: null, B: null, V: null };
 function isaretKoy(uc) {
   const p = S[uc];
   if (isaret[uc]) { isaret[uc].remove(); isaret[uc] = null; }
   if (!p) return;
-  const m = new maplibregl.Marker({ element: pinEl(uc === 'A' ? '#c8322b' : '#ffcf3a', uc), anchor: 'bottom', draggable: true }).setLngLat([p.lon, p.lat]).addTo(map);
+  const m = new maplibregl.Marker({ element: pinEl(uc === 'A' ? '#c8322b' : uc === 'V' ? '#5fd7ff' : '#ffcf3a', uc === 'V' ? '•' : uc), anchor: 'bottom', draggable: true }).setLngLat([p.lon, p.lat]).addTo(map);
   m.on('dragend', () => { const ll = m.getLngLat(); yerAta(uc, { lat: ll.lat, lon: ll.lng, ad: 'İşaretli nokta' }, false); adresBul(uc); });
   isaret[uc] = m;
 }
@@ -175,10 +180,18 @@ map.on('click', (e) => {
   const p = f ? { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], ad: f.properties.ad } : { lat: e.lngLat.lat, lon: e.lngLat.lng, ad: 'İşaretli nokta' };
   if (popup) popup.remove();
   const d = document.createElement('div');
-  d.innerHTML = `<div class="baslik">${esc(p.ad)}</div><div class="alt">${fa ? 'AVM' : f ? 'Durak' : p.lat.toFixed(4) + ', ' + p.lon.toFixed(4)}</div><div class="pb"><button class="pa">Buradan başla</button><button class="pz">Buraya git</button></div>`;
+  const dk = !fa && f ? DURAKLAR[f.id] : null;
+  const alt = fa ? 'AVM' : dk ? `<span class="rozetler">${dk.hatlar.map(rozet).join('')}</span>` : f ? 'Durak' : p.lat.toFixed(4) + ', ' + p.lon.toFixed(4);
+  d.innerHTML = `<div class="baslik">${esc(p.ad)}</div><div class="alt">${alt}</div><div class="pb"><button class="pa">Buradan başla</button><button class="pz">Buraya git</button></div><button class="pv">+ Ara durak yap</button>
+    <div class="py"><small>Buradan en yakın</small><div>${YAKIN_TUR.map(([k, ad, renk]) => `<button data-yt="${k}"><i style="background:${renk}"></i>${ad}</button>`).join('')}</div></div>`;
   d.querySelector('.pa').onclick = () => { popup.remove(); yerAta('A', p); if (!f) adresBul('A'); };
   d.querySelector('.pz').onclick = () => { popup.remove(); yerAta('B', p); if (!f) adresBul('B'); };
-  popup = new maplibregl.Popup({ className: 'popup', offset: 12, maxWidth: '260px' }).setLngLat(e.lngLat).setDOMContent(d).addTo(map);
+  d.querySelector('.pv').onclick = () => { popup.remove(); araGoster(true); yerAta('V', p); if (!f) adresBul('V'); };
+  d.querySelector('.py').onclick = (ev) => { const b = ev.target.closest('[data-yt]'); if (!b) return; popup.remove(); enYakinTur(b.dataset.yt, p); if (!f) adresBul('A'); };
+  // telefonda alttaki panel menüyü örtmesin: menü noktanın üstünde açılsın, yer yoksa harita aşağı kaysın
+  const tel = mobil();
+  popup = new maplibregl.Popup({ className: 'popup', offset: 12, maxWidth: '260px', ...(tel ? { anchor: 'bottom' } : {}) }).setLngLat(e.lngLat).setDOMContent(d).addTo(map);
+  if (tel) { const h = popup.getElement().offsetHeight + 24; if (e.point.y < h) map.panBy([0, -(h - e.point.y)], { duration: 300 }); }
 });
 
 // ---------- arama / öneriler
@@ -186,18 +199,19 @@ const oneriUl = $('#oneri');
 let aktifGir = null, oneriler = [], oneriSec = -1, aramaZaman = 0, aramaNo = 0;
 function oneriGoster() {
   if (!oneriler.length) { oneriUl.hidden = true; return; }
-  oneriUl.innerHTML = oneriler.map((o, i) => `<li role="option" data-i="${i}" aria-selected="${i === oneriSec}">${o.avm ? CANTA : o.hatlar ? `<span class="rozetler">${o.hatlar.slice(0, 3).map(rozet).join('')}</span>` : '<svg viewBox="0 0 24 24" style="width:20px;height:20px;flex:none;color:#a8958c"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>'}<span><span class="ad">${esc(o.ad)}</span><span class="alt">${esc(o.alt || '')}</span></span></li>`).join('');
+  oneriUl.innerHTML = oneriler.map((o, i) => `<li role="option" data-i="${i}" aria-selected="${i === oneriSec}">${o.yakin ? `<i class="tur-nokta" style="background:${o.renk}"></i>` : o.avm ? CANTA : o.hatlar ? `<span class="rozetler">${o.hatlar.slice(0, 3).map(rozet).join('')}</span>` : '<svg viewBox="0 0 24 24" style="width:20px;height:20px;flex:none;color:#a8958c"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>'}<span><span class="ad">${esc(o.ad)}</span><span class="alt">${esc(o.alt || '')}</span></span></li>`).join('');
   oneriUl.style.top = (aktifGir.closest('.alan').offsetTop + 54) + 'px';
   oneriUl.hidden = false;
 }
 function oneriSecildi(o) {
-  const uc = aktifGir.id === 'girA' ? 'A' : 'B';
+  const uc = aktifGir.id.slice(3);
   oneriUl.hidden = true; oneriler = [];
   aktifGir.blur();
+  if (o.yakin) { $('#girB').value = ''; return enYakinTur(o.yakin); }
   yerAta(uc, { lat: o.lat, lon: o.lon, ad: o.ad });
 }
 oneriUl.addEventListener('pointerdown', (e) => { const li = e.target.closest('li'); if (li) { e.preventDefault(); oneriSecildi(oneriler[+li.dataset.i]); } });
-for (const g of [$('#girA'), $('#girB')]) {
+for (const g of [$('#girA'), $('#girV'), $('#girB')]) {
   g.addEventListener('focus', () => { aktifGir = g; g.select(); if (mobil()) panelBoy('buyuk'); });
   g.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== g) oneriUl.hidden = true; }, 150));
   g.addEventListener('input', () => {
@@ -208,6 +222,12 @@ for (const g of [$('#girA'), $('#girB')]) {
     const avmO = AVMLER.map((a) => [a, a.n.startsWith(q) ? 0 : a.n.includes(q) ? 1 : (q.length >= 3 && 'avm alisveris merkezi'.includes(q)) ? 2 : 9]).filter((x) => x[1] < 9).sort((a, b) => a[1] - b[1]).slice(0, q.length >= 3 && 'avm'.startsWith(q.slice(0, 3)) ? 8 : 3)
       .map(([a]) => ({ ad: a.ad, alt: 'AVM' + (a.yakin ? ' · ' + a.yakin.d.ad + ' durağına ' + mYaz(a.yakin.m) : ''), lat: a.lat, lon: a.lon, avm: true }));
     yerel.unshift(...avmO);
+    // "marmaray", "en yakın metro", "iskele"... → en hızlı varılan o türden durak
+    if (g.id === 'girB' && q.length >= 3) {
+      const kel = q.split(' ').filter((w) => w.length >= 3 && !['yakin', 'en', 'durak', 'istasyon'].includes(w));
+      const yt = YAKIN_TUR.filter(([k, ad, , es]) => kel.some((w) => es.some((e) => e.startsWith(w))));
+      yerel.unshift(...yt.map(([k, ad, renk]) => ({ ad: `En yakın ${ad}${k === 'ferry' ? '' : ' durağı'}`, alt: S.A ? `${S.A.ad} noktasından en hızlı varılan` : 'Konumundan en hızlı varılan', yakin: k, renk })));
+    }
     oneriler = yerel; oneriGoster();
     clearTimeout(aramaZaman);
     const no = ++aramaNo;
@@ -229,7 +249,7 @@ for (const g of [$('#girA'), $('#girB')]) {
   });
 }
 $('#degis').onclick = () => { [S.A, S.B] = [S.B, S.A]; $('#girA').value = S.A ? S.A.ad : ''; $('#girB').value = S.B ? S.B.ad : ''; isaretKoy('A'); isaretKoy('B'); if (S.A && S.B) hesapla(true); };
-$('#temizle').onclick = () => { takipBitir(); S.paylasilan = null; if (isaret.P) { isaret.P.remove(); isaret.P = null; } urlTemizle(); S.A = S.B = null; isaretKoy('A'); isaretKoy('B'); $('#girA').value = $('#girB').value = ''; S.sonuclar = []; rotaCiz(null); bosGoster(); };
+$('#temizle').onclick = () => { takipBitir(); S.paylasilan = null; if (isaret.P) { isaret.P.remove(); isaret.P = null; } urlTemizle(); S.A = S.B = S.V = null; isaretKoy('A'); isaretKoy('B'); isaretKoy('V'); araGoster(false); $('#girA').value = $('#girB').value = $('#girV').value = ''; S.sonuclar = []; rotaCiz(null); bosGoster(); };
 $('#konum').onclick = () => benimKonumAl();
 function uyar(t) { const s = $('#sonuc'); const n = document.createElement('div'); n.className = 'not'; n.textContent = t; s.prepend(n); setTimeout(() => n.remove(), 6000); }
 
@@ -254,9 +274,23 @@ const cikisDk = () => { const [h, m] = ($('#saat').value || '12:00').split(':').
 
 // ---------- hesap
 const optAl = () => { const saat = cikisDk() / 60; return { saat, turler: S.turler, yuruKatsayi: S.tercih === 'azyuru' ? 2.4 : 1, aktarmaCeza: S.tercih === 'azaktarma' ? 12 : 2.5 }; };
+// ara duraklı rota: A → V ve V → B ayrı hesaplanır, ikinci bacak varış saatinden başlar
+function birlestir(r1, r2) {
+  const l1 = r1.legs.map((l) => (l.tip === 'yuru' && l.hedef === 'Varış' ? { ...l, hedef: S.V.ad, ara: true } : l));
+  return { legs: [...l1, { tip: 'mola', sure: 0 }, ...r2.legs], toplam: r1.toplam + r2.toplam, yuruDk: r1.yuruDk + r2.yuruDk, aktarma: r1.aktarma + r2.aktarma, imza: r1.imza + '|' + r2.imza };
+}
+function araliSecenekler(opt) {
+  const A = [S.A.lat, S.A.lon], V = [S.V.lat, S.V.lon], B = [S.B.lat, S.B.lon];
+  const s1 = R.secenekler(ag, A, V, opt); if (!s1.length) return [];
+  const s2 = R.secenekler(ag, V, B, { ...opt, saat: (opt.saat + s1[0].toplam / 60) % 24 }); if (!s2.length) return [];
+  const ciftler = [[0, 0], ...s1.slice(1).map((_, i) => [i + 1, 0]), ...s2.slice(1).map((_, j) => [0, j + 1])];
+  const goruldu = new Set();
+  return ciftler.map(([i, j]) => birlestir(s1[i], s2[j])).sort((x, y) => x.toplam - y.toplam)
+    .filter((r) => !goruldu.has(r.imza) && goruldu.add(r.imza)).slice(0, 4);
+}
 function hesapla(kamera, imza) {
   const opt = optAl(), saat = opt.saat;
-  S.sonuclar = R.secenekler(ag, [S.A.lat, S.A.lon], [S.B.lat, S.B.lon], opt);
+  S.sonuclar = S.V ? araliSecenekler(opt) : R.secenekler(ag, [S.A.lat, S.A.lon], [S.B.lat, S.B.lon], opt);
   S.sonuclar.forEach((r) => r.legs.forEach((l) => { if (l.tip === 'yuru') l.geom = [[l.from[1], l.from[0]], [l.to[1], l.to[0]]]; }));
   S.secili = Math.max(0, imza ? S.sonuclar.findIndex((r) => r.imza === imza) : 0); S.gece = !(saat >= 6 || saat < 0.5);
   sonucCiz(); rotaCiz(S.sonuclar[S.secili], kamera); urlYaz();
@@ -267,10 +301,11 @@ function ozet(r) {
   const tum = r.toplam;
   const serit = r.legs.map((l) => {
     if (l.tip === 'yuru') return `<span class="w" style="flex:${l.sure}"></span>`;
+    if (l.tip === 'mola') return '<span class="mola"></span>';
     const h = HATLAR[l.h];
     return `<span class="bk" style="flex:${l.bekle}"></span><span style="flex:${l.sure};background:${h.color}"></span>`;
   }).join('');
-  const kisa = r.legs.map((l) => l.tip === 'yuru' ? `<span class="yuruk">${YURU_IKON}${Math.max(1, Math.round(l.sure))}</span>` : rozet(HATLAR[l.h])).join('<span class="ok">›</span>');
+  const kisa = r.legs.map((l) => l.tip === 'mola' ? '<i class="tur-nokta" style="background:#5fd7ff" title="Ara durak"></i>' : l.tip === 'yuru' ? `<span class="yuruk">${YURU_IKON}${Math.max(1, Math.round(l.sure))}</span>` : rozet(HATLAR[l.h])).join('<span class="ok">›</span>');
   return { serit, kisa, tum };
 }
 function etiketler() {
@@ -310,8 +345,9 @@ function detay(r) {
   const adim = (cls, renk, saat, baslik, alt, ek = '') => `<li class="adim ${cls}" style="--c:${renk}"><span class="saatc">${saat}</span><span class="cizgi"><i></i></span><div class="ic"><b>${baslik}</b><span>${alt}</span>${ek}</div></li>`;
   h += adim('', '#c8322b', saatYaz(t), esc(S.A.ad), 'Başlangıç');
   for (const l of r.legs) {
+    if (l.tip === 'mola') { h += adim('mola', '#5fd7ff', saatYaz(t), esc(S.V.ad), 'Ara durak'); continue; }
     if (l.tip === 'yuru') {
-      h += adim('yuru', '#a8958c', '', `Yürü · ${dkYaz(l.sure)}`, `${mYaz(l.m)} · ${esc(l.hedef === 'Varış' ? S.B.ad : l.hedef)} ${l.hedef === 'Varış' ? 'noktasına' : 'durağına'}`);
+      h += adim('yuru', '#a8958c', '', `Yürü · ${dkYaz(l.sure)}`, `${mYaz(l.m)} · ${esc(l.hedef === 'Varış' ? S.B.ad : l.hedef)} ${l.hedef === 'Varış' || l.ara ? 'noktasına' : 'durağına'}`);
       t += l.sure;
     } else {
       const H = HATLAR[l.h], n = H.stops.length - (H.loop ? 1 : 0);
@@ -331,6 +367,7 @@ $('#sonuc').addEventListener('click', (e) => {
   if (e.target.closest('[data-ucus]')) { S.ucus ? ucusBitir() : ucusBasla(); return; }
   if (e.target.closest('[data-paylas]')) { paylasAc('rota'); return; }
   if (e.target.closest('[data-avmgit]')) { enYakinAvm(); return; }
+  const yb = e.target.closest('[data-yt]'); if (yb) { enYakinTur(yb.dataset.yt); return; }
   if (e.target.closest('[data-takipbitir]')) { takipBitir(); urlYaz(); sonucCiz(); return; }
   const pk = e.target.closest('[data-pk]');
   if (pk) { const p = S.paylasilan; if (pk.dataset.pk === 'git') { yerAta('B', { lat: p.lat, lon: p.lon, ad: p.ad ? p.ad + ' (konum)' : 'Paylaşılan konum' }); if (!S.A) benimKonumAl(); } else map.flyTo({ center: [p.lon, p.lat], zoom: 16, pitch: 60 }); return; }
@@ -344,6 +381,7 @@ $('#sonuc').addEventListener('click', (e) => {
 function bosGoster() {
   const s = $('#sonuc');
   s.innerHTML = `<div class="bos"><b>${S.A ? 'Şimdi nereye?' : 'Nereden başlıyoruz?'}</b>Yerini yaz, haritaya dokun ya da konum düğmesine bas. Efendi Rota metro, Marmaray, tramvay, Metrobüs ve vapuru yürüyüşle birleştirip en hızlı yolu bulur.
+    <div class="yakin-yer"><small>En yakın</small>${YAKIN_TUR.map(([k, ad, renk]) => `<button data-yt="${k}"><i style="background:${renk}"></i>${ad}</button>`).join('')}</div>
     <div class="hizli-yer"><button data-avmgit class="avm-cip">${CANTA}En yakın AVM</button>${HIZLI.map((h, i) => `<button data-hizli="${i}">${esc(h[0])}</button>`).join('')}</div></div>`;
   if (S.paylasilan) s.insertAdjacentHTML('afterbegin', paylasilanKart());
 }
@@ -367,6 +405,7 @@ function rotaCiz(r, kamera) {
   if (!r) { ['rota', 'rota-uc', 'akis'].forEach((s) => map.getSource(s).setData(bosFC())); yol = null; return; }
   const fs = [], uc = [], tum = [];
   for (const l of r.legs) {
+    if (l.tip === 'mola') continue;
     const g = l.tip === 'yuru' ? l.geom : binisGeom(l);
     const renk = l.tip === 'yuru' ? '#ffcf3a' : HATLAR[l.h].color;
     fs.push({ type: 'Feature', properties: { tip: l.tip, renk }, geometry: { type: 'LineString', coordinates: g } });
@@ -390,7 +429,7 @@ addEventListener('resize', padGuncelle);
 function sigdir(r) {
   if (!r) return;
   const b = new maplibregl.LngLatBounds();
-  r.legs.forEach((l) => (l.tip === 'yuru' ? l.geom : binisGeom(l)).forEach((c) => b.extend(c)));
+  r.legs.forEach((l) => l.tip !== 'mola' && (l.tip === 'yuru' ? l.geom : binisGeom(l)).forEach((c) => b.extend(c)));
   map.fitBounds(b, { padding: harPad(), pitch: 50, bearing: map.getBearing(), duration: 1400, maxZoom: 16.5 });
 }
 function yolHazirla(c) {
@@ -594,6 +633,7 @@ function rotaParam(ek) {
   const p = new URLSearchParams(), r = S.sonuclar[S.secili];
   p.set('a', f5(S.A.lat) + ',' + f5(S.A.lon)); p.set('an', S.A.ad);
   p.set('b', f5(S.B.lat) + ',' + f5(S.B.lon)); p.set('bn', S.B.ad);
+  if (S.V) { p.set('v', f5(S.V.lat) + ',' + f5(S.V.lon)); p.set('vn', S.V.ad); }
   p.set('t', $('#saat').value);
   if (S.tercih !== 'hizli') p.set('p', S.tercih);
   const kapali = TURLER.map((t) => t[0]).filter((k) => !S.turler.has(k)); if (kapali.length) p.set('x', kapali.join(','));
@@ -616,6 +656,8 @@ function urlOku() {
   if (!a || !b) return false;
   S.A = { lat: a[0], lon: a[1], ad: ad(q.get('an'), 'Başlangıç') }; S.B = { lat: b[0], lon: b[1], ad: ad(q.get('bn'), 'Varış') };
   $('#girA').value = S.A.ad; $('#girB').value = S.B.ad; isaretKoy('A'); isaretKoy('B');
+  const v = ll(q.get('v'));
+  if (v) { S.V = { lat: v[0], lon: v[1], ad: ad(q.get('vn'), 'Ara durak') }; araGoster(true); $('#girV').value = S.V.ad; isaretKoy('V'); }
   if (['hizli', 'azyuru', 'azaktarma'].includes(q.get('p'))) tercihSec(q.get('p'));
   if (q.get('x')) { q.get('x').split(',').forEach((t) => S.turler.delete(t)); document.querySelectorAll('.tur').forEach((x) => x.setAttribute('aria-pressed', S.turler.has(x.dataset.tur))); }
   const yol = +q.get('yol');
@@ -660,8 +702,9 @@ function takipDurum() {
   if (gecen < 0) return sonuc([S.A.lon, S.A.lat], 'Henüz yola çıkmadı.');
   let t = 0;
   for (const l of r.legs) {
+    if (l.tip === 'mola') continue;
     if (l.tip === 'yuru') {
-      if (gecen < t + l.sure) return sonuc(geomNokta(l.geom, (gecen - t) / l.sure), `${l.hedef === 'Varış' ? esc(S.B.ad) : esc(l.hedef) + ' durağına'} doğru yürüyor.`);
+      if (gecen < t + l.sure) return sonuc(geomNokta(l.geom, (gecen - t) / l.sure), `${l.hedef === 'Varış' ? esc(S.B.ad) : l.ara ? esc(l.hedef) : esc(l.hedef) + ' durağına'} doğru yürüyor.`);
       t += l.sure; continue;
     }
     const H = HATLAR[l.h], n = H.stops.length - (H.loop ? 1 : 0), st = (i) => H.stops[((i % n) + n) % n];
@@ -781,4 +824,36 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && yeniVar) location.reload(); else if (!document.hidden) surumBak();
 });
 setTimeout(surumBak, 4000);
+
+// ---------- en yakın Marmaray / metro / Metrobüs / tramvay / iskele
+// "yakın" = en çabuk varılan: kuş uçuşu en yakın 12 durağı gerçek rotayla dener, en kısa süreyi seçer
+function enYakinTur(tur, bas) {
+  if (bas) { S.A = bas; $('#girA').value = bas.ad; isaretKoy('A'); }
+  const [, ad] = YAKIN_TUR.find((t) => t[0] === tur);
+  if (!S.A) return benimKonumAl(() => enYakinTur(tur), () => uyar(`Önce nereden çıkacağını seç (haritaya dokun ya da konum izni ver), sonra en yakın ${ad} durağını bulayım.`));
+  const A = [S.A.lat, S.A.lon], opt = optAl();
+  const aday = DURAKLAR.filter((d) => d.hatlar.some((h) => (tur === 'marmaray' ? h.id === 'MR' : h.kind === tur))).map((d) => [d, R.mesafe(A, [d.lat, d.lon])]).sort((x, y) => x[1] - y[1]).slice(0, 12);
+  let en = null;
+  for (const [d, m] of aday) {
+    if (m < 60) { en = { d, t: 0 }; break; } // zaten durağın dibindesin
+    const r = R.ara(ag, A, [d.lat, d.lon], opt, {});
+    if (r && (!en || r.toplam < en.t)) en = { d, t: r.toplam };
+  }
+  if (!en) return uyar(`Yakında ${ad} durağı bulamadım.`);
+  if (en.t === 0) { uyar(`Zaten ${en.d.ad} durağındasın.`); return; }
+  const hedefAd = tur === 'ferry' ? en.d.ad : `${en.d.ad} (${ad})`;
+  yerAta('B', { lat: en.d.lat, lon: en.d.lon, ad: hedefAd });
+  uyar(`En hızlı varılan ${ad}: ${en.d.ad} · ~${Math.round(en.t)} dk`);
+}
+
+// ---------- ara durak (3 nokta: A → ara durak → B)
+function araGoster(acik) {
+  $('#araSatir').hidden = !acik; $('#araEkle').hidden = acik;
+  document.querySelector('.arama').classList.toggle('ucnokta', acik);
+}
+$('#araEkle').onclick = () => { araGoster(true); $('#girV').focus(); };
+$('#araSil').onclick = () => {
+  S.V = null; isaretKoy('V'); $('#girV').value = ''; araGoster(false);
+  if (S.A && S.B) hesapla(true); else urlYaz();
+};
 }

@@ -245,3 +245,29 @@ input{-webkit-user-select:text;user-select:text}
 .yeni-surum{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:999px;border:1px solid var(--altinK);background:#1a0d10;color:var(--krem);font-size:14px;box-shadow:0 12px 40px rgba(0,0,0,.6);animation:acil .25s ease-out}
 .yeni-surum span{background:var(--altin);color:#0d0709;font-weight:900;border-radius:999px;padding:6px 12px}
 @media (max-width:720px){.yeni-surum{bottom:auto;top:calc(12px + env(safe-area-inset-top))}}
+
+/* en yakın Marmaray / metro ... */
+.yakin-yer{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 2px}
+.yakin-yer small,.py small{color:var(--dim);font-weight:800;font-size:12px;margin-right:2px}
+.yakin-yer button,.py button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--kenar);background:var(--ink);color:var(--krem);border-radius:999px;min-height:36px;padding:5px 12px;font-weight:800;font-size:13px}
+.yakin-yer button:hover,.py button:hover{border-color:var(--altinK)}
+.yakin-yer i,.py i,.tur-nokta{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.tur-nokta{width:14px;height:14px;margin:0 3px;box-shadow:0 0 0 3px rgba(255,255,255,.08)}
+.py{margin-top:10px;border-top:1px solid var(--kenar);padding-top:8px}
+.py div{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.py button{min-height:30px;padding:3px 9px;font-size:12px}
+.popup .alt .rozetler{display:inline-flex;flex-wrap:wrap;gap:3px}
+
+/* ara durak */
+.nokta.v{background:var(--teal);box-shadow:0 0 0 3px rgba(95,215,255,.3)}
+.ara-alan{border-color:rgba(95,215,255,.35)}
+.ara-alan[hidden]{display:none}
+.arama.ucnokta .degis{display:none}
+.ipucu{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ara-ekle{flex:none;border:1px dashed rgba(95,215,255,.5);background:none;color:var(--teal);border-radius:999px;min-height:32px;padding:4px 12px;font-weight:900;font-size:12.5px}
+.ara-ekle:hover{background:rgba(95,215,255,.08)}
+.ara-ekle[hidden]{display:none}
+.popup .pv{width:100%;margin-top:6px;border:1px dashed rgba(95,215,255,.5);background:none;color:var(--teal);border-radius:10px;min-height:34px;font-weight:900;font-size:12.5px}
+.serit .mola{flex:0 0 4px;background:var(--teal);border-radius:2px}
+.adim.mola .ic b{color:var(--teal)}
+@media (max-width:720px){.ipucu{display:flex;justify-content:flex-end}.ipucu span{display:none}}
