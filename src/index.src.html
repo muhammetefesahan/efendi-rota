@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Efendi Rota · İstanbul</title>
+<meta name="description" content="İstanbul için 3D harita üzerinde yürüme, metro, Marmaray, tramvay, Metrobüs ve vapuru birleştirip en hızlı yolu bulan rota uygulaması. Rotanı, konumunu ve yolculuğunu linkle paylaş, en yakın AVM'ye tek dokunuşla git.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0d0709">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Efendi Rota · İstanbul'da en hızlı yol">
+<meta property="og:description" content="Yürü, bin, aktar: metro, Marmaray, tramvay, Metrobüs ve vapurla en hızlı rota. 3D harita, rota ve konum paylaşma.">
+<meta property="og:image" content="@@SITE@@onizleme.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M9 33 L12 9 Q20 5 28 9 L31 33 Q20 37 9 33Z' fill='%23c8322b'/%3E%3Cpath d='M20 8 Q27 10 30 22' stroke='%23ffcf3a' stroke-width='2.4' fill='none'/%3E%3Ccircle cx='30.5' cy='24' r='3.2' fill='%23ffcf3a'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>/*@@CSS@@*/</style>
+</head>
+<body>
+<div id="map" aria-label="İstanbul 3D haritası"></div>
+
+<aside id="panel" class="panel" aria-label="Rota paneli">
+  <div class="tutamac" id="tutamac" aria-hidden="true"><span></span></div>
+  <header class="marka">
+    <svg class="fes" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2453d"/><stop offset="1" stop-color="#9e2420"/></linearGradient></defs><path d="M9 33 L12 9 Q20 5 28 9 L31 33 Q20 37 9 33Z" fill="url(#fg)"/><path d="M12 9 Q20 5 28 9 Q20 12 12 9Z" fill="#c8322b"/><path d="M20 8 Q27 10 30 22" stroke="#ffcf3a" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="30.5" cy="24" r="3" fill="#ffcf3a"/></svg>
+    <div>
+      <h1>Efendi Rota</h1>
+      <p>İstanbul'da en hızlı yol: yürü, bin, aktar.</p>
+    </div>
+  </header>
+
+  <section class="arama">
+    <div class="alan" data-uc="A">
+      <span class="nokta a" aria-hidden="true"></span>
+      <input id="girA" autocomplete="off" placeholder="Nereden? (yer, semt ya da durak)" aria-label="Nereden">
+      <button class="ikon" id="konum" title="Konumum" aria-label="Konumumu kullan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    </div>
+    <button class="degis" id="degis" title="Yer değiştir" aria-label="Başlangıç ile varışı değiştir"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg></button>
+    <div class="alan" data-uc="B">
+      <span class="nokta b" aria-hidden="true"></span>
+      <input id="girB" autocomplete="off" placeholder="Nereye?" aria-label="Nereye">
+      <button class="ikon" id="temizle" title="Temizle" aria-label="Her şeyi temizle"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <ul id="oneri" class="oneri" role="listbox" hidden></ul>
+    <p class="ipucu" id="ipucu">Haritada bir yere dokunarak da seçebilirsin.</p>
+  </section>
+
+  <section class="ayar">
+    <div class="tercih" role="radiogroup" aria-label="Rota tercihi">
+      <button class="cip secili" data-tercih="hizli" role="radio" aria-checked="true">En hızlı</button>
+      <button class="cip" data-tercih="azyuru" role="radio" aria-checked="false">Az yürüyüş</button>
+      <button class="cip" data-tercih="azaktarma" role="radio" aria-checked="false">Az aktarma</button>
+      <label class="saat"><span>Çıkış</span><input type="time" id="saat"></label>
+    </div>
+    <div class="turler" id="turler" aria-label="Kullanılacak ulaşım türleri"></div>
+  </section>
+
+  <section id="sonuc" class="sonuc" aria-live="polite"></section>
+  <footer class="dipnot">Hat ve durak verisi: İBB Açık Veri Portalı. Süreler sefer sıklığına göre tahmindir. Harita: OpenFreeMap, OpenStreetMap katkıcıları.</footer>
+</aside>
+
+<div class="kontrol" aria-label="Harita kontrolleri">
+  <button id="boyut" class="kbtn" title="2D / 3D">3D</button>
+  <button id="pusula" class="kbtn" title="Kuzeye çevir" aria-label="Kuzeye çevir"><svg viewBox="0 0 24 24"><path d="M12 3l4 9h-8z" fill="#c8322b" stroke="none"/><path d="M12 21l-4-9h8z" fill="#fff1d2" stroke="none"/></svg></button>
+  <button id="hatBtn" class="kbtn" title="Hat haritası" aria-label="Hat listesini aç"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+  <button id="avmBtn" class="kbtn" title="AVM'ler" aria-label="AVM listesini aç"><svg viewBox="0 0 24 24" style="color:#ffcf3a"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></button>
+  <button id="konumPaylasBtn" class="kbtn" title="Konumumu paylaş" aria-label="Konumumu paylaş"><svg viewBox="0 0 24 24" style="color:#5fd7ff"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></button>
+</div>
+<div id="avmPanel" class="hatlar" hidden>
+  <div class="hatlar-bas"><b>AVM'ler</b><button class="ikon" id="avmKapat" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="avm-ust">
+    <button class="btn ana genis" id="enYakinAvm"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>En hızlı varılan AVM'ye git</button>
+    <input id="avmAra" class="avm-ara" placeholder="AVM ara (Zorlu, Akasya…)" autocomplete="off" aria-label="AVM ara">
+    <p class="avm-bilgi" id="avmBilgi"></p>
+  </div>
+  <div id="avmListe" class="hat-liste"></div>
+</div>
+<div id="paylas" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pBaslik">
+  <div class="modal-ic">
+    <div class="modal-bas"><b id="pBaslik">Paylaş</b><button class="ikon" id="pKapat" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="p-sekme" role="tablist">
+      <button role="tab" data-sekme="rota">Rotayı paylaş</button>
+      <button role="tab" data-sekme="yol">Yoldayım</button>
+      <button role="tab" data-sekme="konum">Konumum</button>
+    </div>
+    <p class="p-acik" id="pAcik"></p>
+    <label class="p-ad"><span>Adın</span><input id="pAd" maxlength="24" placeholder="ör. Efe" autocomplete="off"></label>
+    <div class="p-link"><input id="pLink" readonly aria-label="Paylaşım linki"><button class="btn ana" id="pKopya">Kopyala</button></div>
+    <div class="p-btn">
+      <a class="btn ikinci" id="pWa" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg>WhatsApp</a>
+      <button class="btn ikinci" id="pSistem"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 13v7h14v-7"/></svg>Diğer…</button>
+    </div>
+    <div class="p-qr" id="pQr"></div>
+    <p class="p-not" id="pNot"></p>
+  </div>
+</div>
+<div id="hatlar" class="hatlar" hidden>
+  <div class="hatlar-bas"><b>Hatlar</b><button class="ikon" id="hatKapat" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="hatListe" class="hat-liste"></div>
+</div>
+<div id="yukleniyor" class="yukleniyor"><div class="yk-ic"><svg class="fes" viewBox="0 0 40 40"><path d="M9 33 L12 9 Q20 5 28 9 L31 33 Q20 37 9 33Z" fill="#c8322b"/><path d="M20 8 Q27 10 30 22" stroke="#ffcf3a" stroke-width="2.2" fill="none"/><circle cx="30.5" cy="24" r="3" fill="#ffcf3a"/></svg><b>Efendi Rota</b><span id="ykYazi">İstanbul yükleniyor…</span></div></div>
+
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script>/*@@DATA@@*/</script>
+<script>/*@@AVM@@*/</script>
+<script>/*@@ROTA@@*/</script>
+<script>/*@@APP@@*/</script>
+</body>
+</html>

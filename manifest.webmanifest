@@ -1,0 +1,14 @@
+{
+  "name": "Efendi Rota · İstanbul",
+  "short_name": "Efendi Rota",
+  "description": "İstanbul'da yürü, bin, aktar: en hızlı rota, 3D harita, rota ve konum paylaşma.",
+  "lang": "tr",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d0709",
+  "theme_color": "#0d0709",
+  "icons": [
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
