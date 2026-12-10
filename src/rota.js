@@ -1,10 +1,17 @@
-// Rota motoru: yürüme + toplu taşıma, en hızlı yolu Dijkstra ile bulur.
+// Rota motoru: yürüme + toplu taşıma (raylı, vapur, Metrobüs, İETT otobüsü), en hızlı yolu Dijkstra ile bulur.
 // Tarayıcıda window.Rota, Node'da module.exports olarak çalışır.
+//
+// Ağ iki katmanlı: her (hat, durak) bir "biniş düğümü", her fiziksel durak bir "nokta".
+// Biniş düğümünden noktaya inilir (bedava), noktalar arası yürünür, noktadan hatta binilir (bekleme + aktarma cezası).
+// Böylece 13 bin otobüs durağında bile kenar sayısı patlamaz; yürüme komşuları gerektiğinde hesaplanır.
 (function (root) {
   const YURUME = 78;          // metre / dakika (~4.7 km/s)
   const SOKAK = 1.28;         // kuş uçuşu -> sokak mesafesi katsayısı
-  const AKTARMA_MAX = 1100;   // hatlar arası en fazla yürüme (m)
-  const UCLAR_MAX = 2600;     // başlangıç/varıştan durağa en fazla yürüme (m)
+  const AKTARMA_MAX = 1100;   // raylı / vapur durakları arası en fazla yürüme (m)
+  const OTOBUS_YURU = 450;    // otobüs durağına aktarma için en fazla yürüme (m)
+  const UCLAR_MAX = 2600;     // başlangıç/varıştan raylı durağa en fazla yürüme (m)
+  const UCLAR_OTOBUS = 1000;  // başlangıç/varıştan otobüs durağına en fazla yürüme (m)
+  const OTOBUS_RENK = '#f08a5d';
 
   function mesafe(a, b) {
     const R = 6371000, r = Math.PI / 180;
@@ -14,10 +21,12 @@
   }
   const yuru = (m) => (m * SOKAK) / YURUME;
 
-  // Hat saatleri: metro/tramvay ~06:00-24:00, vapur ~07:00-23:00, Metrobüs 24 saat
-  function aciklik(kind, saat) {
-    if (kind === 'metrobus') return true;
-    if (kind === 'ferry') return saat >= 7 && saat < 23;
+  // Çalışma saatleri: otobüste GTFS'ten gelen ilk/son sefer; metro/tramvay ~06:00-24:30, vapur ~07:00-23:00, Metrobüs 24 saat
+  function aciklik(h, saat) {
+    if (typeof h === 'string') h = { kind: h };
+    if (h.bas != null) { const ic = (x) => x >= h.bas - 0.1 && x <= h.son + 0.2; return ic(saat) || ic(saat + 24); }
+    if (h.kind === 'metrobus') return true;
+    if (h.kind === 'ferry') return saat >= 7 && saat < 23;
     return saat >= 6 || saat < 0.5;
   }
   // Yoğun saatte sefer sıklaşır, gece seyrekleşir
@@ -27,126 +36,185 @@
     return 1;
   }
 
+  // İETT verisini (otobus.js) hat nesnelerine çevirir. Raylı hat adlarıyla çakışan otobüs adları ayrılır.
+  function otobusHatlari(O, dolu) {
+    const ids = new Set(dolu || []);
+    return O.h.map(([kisa, uzun, yon, hw, bas, son, ds, times]) => {
+      const stops = ds.map((i) => O.d[i]);
+      const segs = []; for (let i = 0; i < stops.length - 1; i++) segs.push([[stops[i][2], stops[i][1]], [stops[i + 1][2], stops[i + 1][1]]]);
+      return { id: ids.has(kisa) ? kisa + ' otobüs' : kisa, kisa, name: uzun, yon, kind: 'bus', color: OTOBUS_RENK, hw, bas, son, tek: true, loop: false, stops, times, segs, nokta: ds.map((i) => 'o' + i) };
+    });
+  }
+
+  function Izgara(H) {
+    const m = new Map(), key = (a, b) => a + ':' + b;
+    return {
+      ekle(i, la, lo) { const k = key(Math.floor(la / H), Math.floor(lo / H)); if (!m.has(k)) m.set(k, []); m.get(k).push(i); },
+      // r metre içindekiler: [indeks, metre]
+      bul(p, r, yer) {
+        const out = [], n = Math.ceil(r / 1000 / (H * 84)) + 1, a = Math.floor(p[0] / H), b = Math.floor(p[1] / H);
+        for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+          const l = m.get(key(a + i, b + j)); if (!l) continue;
+          for (const x of l) { const q = yer(x), d = mesafe(p, q); if (d <= r) out.push([x, d]); }
+        }
+        return out;
+      },
+    };
+  }
+
   function Ag(hatlar) {
-    const dugum = []; // {h, s, lat, lon}
+    const dugum = [], nokta = [], noktaId = new Map();
     hatlar.forEach((h, hi) => {
       h.idx = [];
       h.stops.forEach((s, si) => {
         if (h.loop && si === h.stops.length - 1) { h.idx.push(h.idx[0]); return; }
+        const kimlik = h.nokta ? h.nokta[si] : null;
+        let n = kimlik != null ? noktaId.get(kimlik) : undefined;
+        if (n === undefined) {
+          n = nokta.length;
+          nokta.push({ lat: s[1], lon: s[2], ad: s[0], rayli: h.kind !== 'bus', d: [] });
+          if (kimlik != null) noktaId.set(kimlik, n);
+        }
         h.idx.push(dugum.length);
-        dugum.push({ h: hi, s: si, lat: s[1], lon: s[2], ad: s[0] });
+        nokta[n].d.push(dugum.length);
+        dugum.push({ h: hi, s: si, lat: s[1], lon: s[2], ad: s[0], n });
       });
     });
-    // basit ızgara indeksi
-    const H = 0.012, izg = new Map();
-    const key = (la, lo) => Math.floor(la / H) + ':' + Math.floor(lo / H);
-    dugum.forEach((d, i) => { const k = key(d.lat, d.lon); if (!izg.has(k)) izg.set(k, []); izg.get(k).push(i); });
+    const yer = (n) => [nokta[n].lat, nokta[n].lon];
+    const izgOtobus = Izgara(0.006), izgRayli = Izgara(0.012);
+    nokta.forEach((p, i) => (p.rayli ? izgRayli : izgOtobus).ekle(i, p.lat, p.lon));
+    // noktanın yürüme komşuları (önbellekli): otobüs durakları kısa, raylı/vapur aktarmaları uzun mesafe
+    const komsuOnb = new Array(nokta.length);
+    function komsu(n) {
+      let k = komsuOnb[n]; if (k) return k;
+      const p = yer(n);
+      k = izgOtobus.bul(p, nokta[n].rayli ? AKTARMA_MAX : OTOBUS_YURU, yer).concat(izgRayli.bul(p, AKTARMA_MAX, yer)).filter(([j]) => j !== n);
+      return (komsuOnb[n] = k);
+    }
+    // bir noktaya yakın biniş düğümleri: [düğüm, metre]
     function yakin(p, r) {
-      const out = [], n = Math.ceil(r / 1000 / (H * 111)) + 1;
-      const a = Math.floor(p[0] / H), b = Math.floor(p[1] / H);
-      for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
-        const l = izg.get((a + i) + ':' + (b + j)); if (!l) continue;
-        for (const di of l) { const d = dugum[di], m = mesafe(p, [d.lat, d.lon]); if (m <= r) out.push([di, m]); }
-      }
+      const out = [];
+      for (const [n, m] of izgRayli.bul(p, r, yer)) for (const d of nokta[n].d) out.push([d, m]);
+      for (const [n, m] of izgOtobus.bul(p, Math.min(r, UCLAR_OTOBUS * (r / UCLAR_MAX)), yer)) for (const d of nokta[n].d) out.push([d, m]);
       return out;
     }
-    // aktarma kenarları (önceden hesap)
-    const aktarma = dugum.map((d) => yakin([d.lat, d.lon], AKTARMA_MAX).filter(([j]) => dugum[j].h !== d.h));
-    return { hatlar, dugum, yakin, aktarma };
+    function yakinNokta(p, r) { return izgRayli.bul(p, r, yer).concat(izgOtobus.bul(p, Math.min(r, UCLAR_OTOBUS), yer)); }
+    return { hatlar, dugum, nokta, yakin, yakinNokta, komsu };
   }
 
   // küçük ikili yığın
-  function Yigin() { this.a = []; }
+  function Yigin() { this.k = []; this.v = []; }
   Yigin.prototype.push = function (k, v) {
-    const a = this.a; a.push([k, v]); let i = a.length - 1;
-    while (i > 0) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; }
+    const K = this.k, V = this.v; K.push(k); V.push(v); let i = K.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (K[p] <= K[i]) break; [K[p], K[i]] = [K[i], K[p]]; [V[p], V[i]] = [V[i], V[p]]; i = p; }
   };
   Yigin.prototype.pop = function () {
-    const a = this.a, top = a[0], last = a.pop();
-    if (a.length) { a[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < a.length && a[l][0] < a[m][0]) m = l; if (r < a.length && a[r][0] < a[m][0]) m = r; if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; i = m; } }
-    return top;
+    const K = this.k, V = this.v, k = K[0], v = V[0], lk = K.pop(), lv = V.pop();
+    if (K.length) {
+      K[0] = lk; V[0] = lv; let i = 0;
+      for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < K.length && K[l] < K[m]) m = l; if (r < K.length && K[r] < K[m]) m = r; if (m === i) break; [K[m], K[i]] = [K[i], K[m]]; [V[m], V[i]] = [V[i], V[m]]; i = m; }
+    }
+    this.sk = k; return v;
   };
+
+  // Ortak Dijkstra. B yoksa sınır dakikaya kadar tüm ağı tarar (bir noktadan her yere süre).
+  function tara(ag, A, B, opt, ceza, sinir) {
+    const { hatlar, dugum, nokta } = ag;
+    const yf = opt.yuruKatsayi, ak = opt.aktarmaCeza, sk = sikliKatsayi(opt.saat);
+    const acik = hatlar.map((h) => opt.turler.has(h.kind) && aciklik(h, opt.saat));
+    const bekle = (hi) => (hatlar[hi].hw * sk) / 2 + (ceza[hatlar[hi].id] ? 4 : 0);
+    const N = dugum.length, K = nokta.length, BIT = N + K;
+    const dist = new Float64Array(BIT + 1).fill(Infinity), onc = new Int32Array(BIT + 1).fill(-2), tip = new Uint8Array(BIT + 1);
+    // tip: 1 bin (A'dan), 2 git, 3 in (B'ye), 4 yuru (A→B), 5 nin (noktaya in), 6 nyur (noktalar arası), 7 nbin (noktadan bin)
+    const Y = new Yigin();
+    const uc = (P) => { let r = UCLAR_MAX, l; while (!(l = ag.yakin(P, r).filter(([i]) => acik[dugum[i].h])).length && r < 9000) r *= 1.6; return l; };
+    for (const [i, m] of uc(A)) {
+      const c = yuru(m) * yf + bekle(dugum[i].h);
+      if (c < dist[i]) { dist[i] = c; onc[i] = -1; tip[i] = 1; Y.push(c, i); }
+    }
+    const sonM = B ? new Map(uc(B)) : null;
+    if (B) { dist[BIT] = yuru(mesafe(A, B)) * yf; onc[BIT] = -1; tip[BIT] = 4; }
+    const tavan = B ? Infinity : sinir;
+    while (Y.k.length) {
+      const u = Y.pop(), c = Y.sk;
+      if (c > dist[u]) continue;
+      if (c >= dist[BIT] || c > tavan) break;
+      if (u < N) {
+        const d = dugum[u], h = hatlar[d.h], kat = ceza[h.id] || 1;
+        if (sonM && sonM.has(u)) { const v = c + yuru(sonM.get(u)) * yf; if (v < dist[BIT]) { dist[BIT] = v; onc[BIT] = u; tip[BIT] = 3; } }
+        // aynı hatta ilerle (raylıda geri de gidilebilir; otobüs yönü tek)
+        if (d.s + 1 < h.stops.length) { const v = h.idx[d.s + 1], nc = c + h.times[d.s] * kat; if (nc < dist[v]) { dist[v] = nc; onc[v] = u; tip[v] = 2; Y.push(nc, v); } }
+        if (!h.loop && !h.tek && d.s > 0) { const v = h.idx[d.s - 1], nc = c + h.times[d.s - 1] * kat; if (nc < dist[v]) { dist[v] = nc; onc[v] = u; tip[v] = 2; Y.push(nc, v); } }
+        // in
+        const v = N + d.n; if (c < dist[v]) { dist[v] = c; onc[v] = u; tip[v] = 5; Y.push(c, v); }
+      } else {
+        const n = u - N;
+        // bu noktadan hatlara bin
+        for (const v of nokta[n].d) {
+          if (!acik[dugum[v].h]) continue;
+          const nc = c + ak + bekle(dugum[v].h);
+          if (nc < dist[v]) { dist[v] = nc; onc[v] = u; tip[v] = 7; Y.push(nc, v); }
+        }
+        // yakın noktalara yürü
+        for (const [j, m] of ag.komsu(n)) {
+          const v = N + j, nc = c + yuru(m) * yf;
+          if (nc < dist[v]) { dist[v] = nc; onc[v] = u; tip[v] = 6; Y.push(nc, v); }
+        }
+      }
+    }
+    return { dist, onc, tip, N, K, BIT };
+  }
 
   // tek arama. ceza: {hatId: katsayı}
   function ara(ag, A, B, opt, ceza) {
-    const { hatlar, dugum } = ag;
-    const yf = opt.yuruKatsayi, ak = opt.aktarmaCeza, sk = sikliKatsayi(opt.saat);
-    const acik = hatlar.map((h) => opt.turler.has(h.kind) && aciklik(h.kind, opt.saat));
-    const bekle = (hi) => (hatlar[hi].hw * sk) / 2 + (ceza[hatlar[hi].id] ? 4 : 0);
-    const n = dugum.length, BIT = n;
-    const dist = new Float64Array(n + 1).fill(Infinity), onc = new Int32Array(n + 1).fill(-2), tip = new Array(n + 1);
-    const Y = new Yigin();
-    let r = UCLAR_MAX, bas = [];
-    while (!(bas = ag.yakin(A, r).filter(([i]) => acik[dugum[i].h])).length && r < 8000) r *= 1.6;
-    for (const [i, m] of bas) {
-      const c = yuru(m) * yf + bekle(dugum[i].h);
-      if (c < dist[i]) { dist[i] = c; onc[i] = -1; tip[i] = 'bin'; Y.push(c, i); }
-    }
-    r = UCLAR_MAX; let son = [];
-    while (!(son = ag.yakin(B, r).filter(([i]) => acik[dugum[i].h])).length && r < 8000) r *= 1.6;
-    const sonM = new Map(son);
-    // sadece yürüme
-    dist[BIT] = yuru(mesafe(A, B)) * yf; onc[BIT] = -1; tip[BIT] = 'yuru';
-    while (Y.a.length) {
-      const [c, u] = Y.pop();
-      if (c > dist[u] || u === BIT) continue;
-      if (c >= dist[BIT]) break;
-      const d = dugum[u], h = hatlar[d.h], kat = ceza[h.id] || 1;
-      if (sonM.has(u)) { const v = c + yuru(sonM.get(u)) * yf; if (v < dist[BIT]) { dist[BIT] = v; onc[BIT] = u; tip[BIT] = 'in'; } }
-      // aynı hatta ilerle / geri git
-      const kom = [];
-      if (d.s + 1 < h.stops.length) kom.push([h.idx[d.s + 1], h.times[d.s]]);
-      if (!h.loop && d.s > 0) kom.push([h.idx[d.s - 1], h.times[d.s - 1]]);
-      for (const [v, t] of kom) {
-        if (onc[u] >= 0 && tip[u] === 'git' && onc[u] === v) continue;
-        const nc = c + t * kat;
-        if (nc < dist[v]) { dist[v] = nc; onc[v] = u; tip[v] = 'git'; Y.push(nc, v); }
-      }
-      // aktarma
-      for (const [v, m] of ag.aktarma[u]) {
-        if (!acik[dugum[v].h]) continue;
-        const nc = c + yuru(m) * yf + ak + bekle(dugum[v].h);
-        if (nc < dist[v]) { dist[v] = nc; onc[v] = u; tip[v] = 'aktar'; Y.push(nc, v); }
-      }
-    }
-    if (!isFinite(dist[BIT])) return null;
-    // geri izle
-    const yol = []; let x = BIT;
-    while (x !== -1) { yol.push([x, tip[x]]); x = onc[x]; }
+    const t = tara(ag, A, B, opt, ceza || {});
+    if (!isFinite(t.dist[t.BIT])) return null;
+    const yol = []; let x = t.BIT;
+    while (x !== -1) { yol.push([x, t.tip[x]]); x = t.onc[x]; }
     yol.reverse();
-    return parcala(ag, A, B, yol, opt);
+    return parcala(ag, A, B, yol, opt, t);
   }
 
-  function parcala(ag, A, B, yol, opt) {
-    const { hatlar, dugum } = ag, sk = sikliKatsayi(opt.saat);
-    const N = dugum.length, ham = [];
-    const yer = (i) => (i === N ? B : [dugum[i].lat, dugum[i].lon]);
-    const yuruEkle = (p, q, ad) => {
+  // Bir noktadan her yere: sure([lat,lon]) → dakika. AVM listesi, "en yakın Marmaray" gibi çoklu hedefler için.
+  function agac(ag, A, opt, sinir = 150) {
+    const t = tara(ag, A, null, opt, {}, sinir), yf = opt.yuruKatsayi;
+    return (P) => {
+      let en = yuru(mesafe(A, P)) * yf;
+      for (const [n, m] of ag.yakinNokta(P, 1200)) { const v = t.dist[t.N + n] + yuru(m) * yf; if (v < en) en = v; }
+      return en;
+    };
+  }
+
+  function parcala(ag, A, B, yol, opt, t) {
+    const { hatlar, dugum, nokta } = ag, sk = sikliKatsayi(opt.saat), { N, BIT } = t, ham = [];
+    const yer = (i) => (i === BIT ? B : i < N ? [dugum[i].lat, dugum[i].lon] : [nokta[i - N].lat, nokta[i - N].lon]);
+    const ad = (i) => (i < N ? dugum[i].ad : nokta[i - N].ad);
+    const yuruEkle = (p, q, hedef) => {
       const m = mesafe(p, q);
       if (m < 25) return;
       const son = ham[ham.length - 1];
-      if (son && son.tip === 'yuru') { son.to = q; son.m += m * SOKAK; son.sure += yuru(m); son.hedef = ad; return; }
-      ham.push({ tip: 'yuru', from: p, to: q, m: m * SOKAK, sure: yuru(m), hedef: ad });
+      if (son && son.tip === 'yuru') { son.to = q; son.m += m * SOKAK; son.sure += yuru(m); son.hedef = hedef; return; }
+      ham.push({ tip: 'yuru', from: p, to: q, m: m * SOKAK, sure: yuru(m), hedef });
     };
     let binis = null, prev = -1;
     const kapat = () => {
       if (!binis) return;
       const h = hatlar[binis.h], a = binis.s;
-      let b = dugum[prev].s, t = 0;
+      let b = dugum[prev].s, sure = 0;
       if (h.loop && b < a) b += h.stops.length - 1;
-      if (b > a) for (let s = a; s < b; s++) t += h.times[s % h.times.length]; else for (let s = a; s > b; s--) t += h.times[s - 1];
-      if (b !== a) ham.push({ tip: 'bin', hat: h.id, h: binis.h, a, b, sure: t, bekle: (h.hw * sk) / 2, durak: Math.abs(b - a) });
-      else if (ham.length && ham[ham.length - 1].tip === 'yuru') { /* binmeden geçildi */ }
+      if (b > a) for (let s = a; s < b; s++) sure += h.times[s % h.times.length]; else for (let s = a; s > b; s--) sure += h.times[s - 1];
+      if (b !== a) ham.push({ tip: 'bin', hat: h.id, h: binis.h, a, b, sure, bekle: (h.hw * sk) / 2, durak: Math.abs(b - a) });
       binis = null;
     };
-    for (const [i, t] of yol) {
-      if (t === 'yuru') yuruEkle(A, B, 'Varış');
-      else if (t === 'bin') { yuruEkle(A, yer(i), dugum[i].ad); binis = { h: dugum[i].h, s: dugum[i].s }; }
-      else if (t === 'aktar') { kapat(); yuruEkle(yer(prev), yer(i), dugum[i].ad); binis = { h: dugum[i].h, s: dugum[i].s }; }
-      else if (t === 'in') { kapat(); yuruEkle(yer(prev), B, 'Varış'); }
+    for (const [i, tp] of yol) {
+      if (tp === 4) yuruEkle(A, B, 'Varış');
+      else if (tp === 1) { yuruEkle(A, yer(i), ad(i)); binis = { h: dugum[i].h, s: dugum[i].s }; }
+      else if (tp === 5) kapat();
+      else if (tp === 6) yuruEkle(yer(prev), yer(i), ad(i));
+      else if (tp === 7) { yuruEkle(yer(prev), yer(i), ad(i)); binis = { h: dugum[i].h, s: dugum[i].s }; }
+      else if (tp === 3) { kapat(); yuruEkle(yer(prev), B, 'Varış'); }
       prev = i;
     }
-    // ardışık yürümeleri birleştir (binilmeden geçilen duraklar)
     const legs = [];
     for (const l of ham) {
       const s = legs[legs.length - 1];
@@ -177,6 +245,6 @@
     return out.filter((r, i) => i === 0 || r.toplam <= en * 1.45 + 12);
   }
 
-  const api = { Ag, ara, secenekler, mesafe, yuru, aciklik, YURUME, SOKAK };
+  const api = { Ag, ara, agac, secenekler, otobusHatlari, mesafe, yuru, aciklik, YURUME, SOKAK, OTOBUS_RENK };
   if (typeof module !== 'undefined') module.exports = api; else root.Rota = api;
 })(typeof window !== 'undefined' ? window : globalThis);
