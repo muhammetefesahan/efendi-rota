@@ -214,11 +214,12 @@ const oneriUl = $('#oneri');
 let aktifGir = null, oneriler = [], oneriSec = -1, aramaZaman = 0, aramaNo = 0;
 function oneriGoster() {
   if (!oneriler.length) { oneriUl.hidden = true; return; }
-  oneriUl.innerHTML = oneriler.map((o, i) => `<li role="option" data-i="${i}" aria-selected="${i === oneriSec}">${o.yakin ? `<i class="tur-nokta" style="background:${o.renk}"></i>` : o.avm ? CANTA : o.hatlar ? `<span class="rozetler">${[...new Set(tekil(o.hatlar).map(rozet))].slice(0, 3).join('')}</span>` : '<svg viewBox="0 0 24 24" style="width:20px;height:20px;flex:none;color:#a8958c"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>'}<span><span class="ad">${esc(o.ad)}</span><span class="alt">${esc(o.alt || '')}</span></span></li>`).join('');
+  oneriUl.innerHTML = oneriler.map((o, i) => `<li role="option" data-i="${i}" aria-selected="${i === oneriSec}">${o.adres ? EV : o.yakin ? `<i class="tur-nokta" style="background:${o.renk}"></i>` : o.avm ? CANTA : o.hatlar ? `<span class="rozetler">${[...new Set(tekil(o.hatlar).map(rozet))].slice(0, 3).join('')}</span>` : '<svg viewBox="0 0 24 24" style="width:20px;height:20px;flex:none;color:#a8958c"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>'}<span><span class="ad">${esc(o.ad)}</span><span class="alt">${esc(o.alt || '')}</span></span></li>`).join('');
   oneriUl.style.top = (aktifGir.closest('.alan').offsetTop + 54) + 'px';
   oneriUl.hidden = false;
 }
 function oneriSecildi(o) {
+  if (!o || o.bekliyor) return;
   const uc = aktifGir.id.slice(3);
   oneriUl.hidden = true; oneriler = []; hayaletSil(aktifGir);
   aktifGir.blur();
@@ -231,7 +232,7 @@ for (const g of [$('#girA'), $('#girV'), $('#girB')]) {
   g.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== g) { if (aktifGir === g) oneriUl.hidden = true; hayaletSil(g); } }, 150));
   g.addEventListener('input', () => {
     aktifGir = g; const q = trN(g.value); oneriSec = -1;
-    if (q.length < 2) { oneriler = []; oneriGoster(); hayaletSil(g); return; }
+    if (q.length < 2) { adresNo++; oneriler = []; oneriGoster(); hayaletSil(g); return; }
     // yazım hatasını affeden yerel arama (duraklar, semtler, AVM'ler)
     const yerel = dizinAl().ara(g.value, 7).map(({ k, duzeltme }, i) => ({ ...k, alt: (duzeltme && i === 0 ? 'Bunu mu demek istedin? · ' : '') + k.alt, duz: duzeltme }));
     // "avm" yazınca bütün AVM'ler
@@ -242,8 +243,23 @@ for (const g of [$('#girA'), $('#girV'), $('#girB')]) {
       const yt = YAKIN_TUR.filter(([k, ad, , es]) => kel.some((w) => es.some((e) => e.startsWith(w))));
       yerel.unshift(...yt.map(([k, ad, renk]) => ({ ad: `En yakın ${ad}${k === 'ferry' ? '' : ' durağı'}`, alt: S.A ? `${S.A.ad} noktasından en hızlı varılan` : 'Konumundan en hızlı varılan', yakin: k, renk })));
     }
+    // kapı numaralı adres: OpenStreetMap'te ara (yazmayı bitirince)
+    const adres = Bul.adresMi(g.value);
+    if (adres) yerel.unshift({ ad: 'Adres aranıyor…', alt: Bul.adresCoz(g.value).yol + (Bul.adresCoz(g.value).no ? ' No:' + Bul.adresCoz(g.value).no : ''), adres: true, bekliyor: true });
     oneriler = yerel; oneriGoster(); hayaletCiz(g);
-    clearTimeout(aramaZaman);
+    clearTimeout(aramaZaman); clearTimeout(adresZaman);
+    if (adres) {
+      const no = ++adresNo, deger = g.value;
+      adresZaman = setTimeout(async () => {
+        let bul = [];
+        try { bul = await Bul.adresBul(deger, (u) => fetch(u).then((r) => r.json())); } catch (e) {}
+        if (no !== adresNo || aktifGir !== g) return;
+        const yer = bul.map((o) => ({ ...o, adres: true }));
+        if (!yer.length) yer.push({ ad: 'Adres bulunamadı', alt: 'Cadde/sokak adını ve ilçeyi kontrol et', adres: true, bekliyor: true });
+        oneriler = yer.concat(oneriler.filter((o) => !o.adres)).slice(0, 8); oneriGoster(); hayaletCiz(g);
+        if (adresBekle === g) { adresBekle = null; if (!yer[0].bekliyor) oneriSecildi(yer[0]); }
+      }, adresBekle === g ? 0 : 650);
+    }
     const no = ++aramaNo;
     aramaZaman = setTimeout(async () => {
       try {
@@ -251,7 +267,7 @@ for (const g of [$('#girA'), $('#girV'), $('#girB')]) {
         const j = await r.json(); if (no !== aramaNo) return;
         const uzak = (j.features || []).map((f) => ({ ...photonAd(f.properties), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }))
           .filter((o) => !yerel.some((y) => R.mesafe([y.lat, y.lon], [o.lat, o.lon]) < 150));
-        oneriler = yerel.concat(uzak).slice(0, 8); oneriGoster(); hayaletCiz(g);
+        oneriler = oneriler.filter((o) => o.adres).concat(yerel.filter((o) => !o.adres), uzak).slice(0, 8); oneriGoster(); hayaletCiz(g);
       } catch (e) {}
     }, 280);
   });
@@ -259,7 +275,12 @@ for (const g of [$('#girA'), $('#girV'), $('#girB')]) {
     if ((e.key === 'Tab' || (e.key === 'ArrowRight' && g.selectionStart === g.value.length)) && hayalet.has(g) && !e.shiftKey) {
       e.preventDefault(); oneriSecildi(hayalet.get(g)); return;
     }
-    if (e.key === 'Enter' && oneriler.length && aktifGir === g) { e.preventDefault(); oneriSecildi(oneriler[oneriUl.hidden ? 0 : Math.max(0, oneriSec)]); return; }
+    if (e.key === 'Enter' && oneriler.length && aktifGir === g) {
+      e.preventDefault(); const o = oneriler[oneriUl.hidden ? 0 : Math.max(0, oneriSec)];
+      // adres hâlâ aranıyorsa bulununca kendisi seçilsin
+      if (o && o.bekliyor && o.ad === 'Adres aranıyor…') adresBekle = g; else oneriSecildi(o);
+      return;
+    }
     if (oneriUl.hidden || !oneriler.length) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); oneriSec = (oneriSec + (e.key === 'ArrowDown' ? 1 : -1) + oneriler.length) % oneriler.length; oneriGoster(); }
     else if (e.key === 'Enter') { e.preventDefault(); oneriSecildi(oneriler[Math.max(0, oneriSec)]); }
@@ -903,7 +924,8 @@ async function otobusIyilestir(liste) {
 }
 
 // ---------- arama sözlüğü ve yazarken tamamlama
-let dizin = null;
+let dizin = null, adresZaman = 0, adresNo = 0, adresBekle = null;
+const EV = '<svg viewBox="0 0 24 24" style="width:20px;height:20px;flex:none;color:#ffcf3a;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>';
 const avmOneri = (a) => ({ ad: a.ad, alt: 'AVM' + (a.yakin ? ' · ' + a.yakin.d.ad + ' durağına ' + mYaz(a.yakin.m) : ''), lat: a.lat, lon: a.lon, avm: true, oncelik: 0.5 });
 function dizinAl() {
   if (dizin) return dizin;
