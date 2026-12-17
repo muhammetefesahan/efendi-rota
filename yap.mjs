@@ -13,6 +13,8 @@ const ham = oku('index.src.html')
   .replace('/*@@DATA@@*/', () => oku('data.js'))
   .replace('/*@@AVM@@*/', () => oku('avm.js'))
   .replace('/*@@OTOBUS@@*/', () => oku('otobus.js'))
+  .replace('/*@@YERLER@@*/', () => oku('yerler.js'))
+  .replace('/*@@BUL@@*/', () => oku('bul.js'))
   .replace('/*@@ROTA@@*/', () => oku('rota.js'))
   .replace('/*@@APP@@*/', () => oku('uygulama.js'))
   // site adresi (ör. https://kullanici.github.io/efendi-rota/), yoksa boş: linkler sayfanın kendi adresinden üretilir

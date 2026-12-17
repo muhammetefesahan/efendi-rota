@@ -296,6 +296,13 @@ input{-webkit-user-select:text;user-select:text}
 .serit .mola{flex:0 0 4px;background:var(--teal);border-radius:2px}
 .adim.mola .ic b{color:var(--teal)}
 @media (max-width:720px){.ipucu{display:flex;justify-content:flex-end}.ipucu span{display:none}}
+
+/* yazarken tamamlama */
+.alan{position:relative}
+.alan input{position:relative;z-index:1}
+.hayalet{position:absolute;top:0;bottom:0;display:flex;align-items:center;font-size:16px;font-weight:700;color:#7d6b64;white-space:pre;overflow:hidden;pointer-events:none}
+.hayalet:empty{display:none}
+.hayalet i{font-style:normal;color:transparent}
 </style>
 </head>
 <body>
@@ -395,6 +402,98 @@ window.HATLAR=[{"id":"M1A","name":"Yenikapı – Atatürk Havalimanı","kind":"m
 </script>
 <script>// İstanbul AVM konumları (OpenStreetMap / Photon)
 window.AVMLER=[["212 Outlet",41.04779,28.81028],["Akasya",41.0016,29.05487],["Akbatı",41.05649,28.66765],["Akmerkez",41.07682,29.02692],["Akyaka Park",41.03336,29.1128],["Aqua Florya",40.96543,28.7979],["ArenaPark",41.05387,28.79092],["Astoria",41.06862,29.00581],["Ataköy A Plus",40.97852,28.85033],["Axis İstanbul",41.03536,28.92059],["Beylicium",41.01155,28.64921],["Brandium",40.98259,29.13247],["Buyaka",41.02646,29.12765],["Capacity",40.9775,28.87129],["Capitol",41.02094,29.0395],["Carousel",40.97773,28.87359],["Cevahir",41.0626,28.99299],["City's Nişantaşı",41.05089,28.99277],["Emaar Square",41.0031,29.07086],["Forum İstanbul",41.04684,28.89766],["Galleria Ataköy",40.9744,28.86956],["Güngören Park",41.03184,28.88395],["Hilltown",40.95266,29.12203],["Historia",41.01444,28.94527],["İstinyePark",41.11033,29.03264],["Kale Outlet",41.01565,28.87801],["Kanyon",41.07813,29.01121],["Kozzy",40.96937,29.0918],["Mall of İstanbul",41.0636,28.807],["Maltepe Park",40.91927,29.16389],["Marmara Forum",40.99678,28.88591],["Marmara Park",41.00968,28.65934],["Metrocity",41.07622,29.01367],["Meydan İstanbul",41.02367,29.12599],["Neomarin",40.86379,29.27358],["Olivium Outlet Center",40.99534,28.90976],["Optimum Premium Outlet",40.98883,29.08567],["Palladium Ataşehir",40.98616,29.10037],["Pendorya",40.8661,29.27514],["Perlavista",41.01601,28.62748],["Starcity Outlet Center",41.01139,28.81609],["Tepe Nautilus",40.99962,29.0315],["Torium",41.00389,28.68824],["Trump",41.06842,28.99232],["Vadistanbul",41.10739,28.98748],["Via/Port Asia Outlet",40.93774,29.32489],["Vialand",41.07426,28.92301],["Watergarden",40.99764,29.09895],["Zorlu Center",41.06649,29.01804],["ÖzdilekPark İstanbul",41.07733,29.01098]];
+</script>
+<script>window.YERLER=[["Adalar",40.87417,29.12933,"İlçe"],["Arnavutköy",41.18447,28.74124,"İlçe"],["Ataşehir",40.99294,29.11352,"İlçe"],["Avcılar",40.97994,28.72167,"İlçe"],["Bağcılar",41.03455,28.85676,"İlçe"],["Bahçelievler",41.00305,28.86577,"İlçe"],["Bakırköy",40.97826,28.87445,"İlçe"],["Başakşehir",41.10758,28.79507,"İlçe"],["Bayrampaşa",41.03455,28.91184,"İlçe"],["Beşiktaş",41.04285,29.00753,"İlçe"],["Beykoz",41.1343,29.09204,"İlçe"],["Beylikdüzü",41.00381,28.63729,"İlçe"],["Beyoğlu",41.02842,28.97368,"İlçe"],["Büyükçekmece",41.02165,28.57976,"İlçe"],["Çatalca",41.14368,28.46052,"İlçe"],["Çekmeköy",41.03516,29.17391,"İlçe"],["Esenler",41.03762,28.88245,"İlçe"],["Esenyurt",41.03429,28.68011,"İlçe"],["Eyüpsultan",41.04784,28.93274,"İlçe"],["Fatih",41.00638,28.97587,"İlçe"],["Gaziosmanpaşa",41.05783,28.91225,"İlçe"],["Güngören",41.02528,28.87265,"İlçe"],["Kadıköy",40.9913,29.02456,"İlçe"],["Kağıthane",41.07965,28.97312,"İlçe"],["Kartal",40.8885,29.18589,"İlçe"],["Küçükçekmece",40.99187,28.7712,"İlçe"],["Maltepe",40.92475,29.13108,"İlçe"],["Pendik",40.87687,29.23497,"İlçe"],["Sancaktepe",40.99052,29.22886,"İlçe"],["Sarıyer",41.16858,29.05726,"İlçe"],["Silivri",41.07425,28.24817,"İlçe"],["Sultanbeyli",40.96702,29.26713,"İlçe"],["Sultangazi",41.10433,28.86144,"İlçe"],["Şile",41.17441,29.61252,"İlçe"],["Şişli",41.06379,28.98316,"İlçe"],["Tuzla",40.81617,29.30342,"İlçe"],["Ümraniye",41.02564,29.0963,"İlçe"],["Üsküdar",41.02655,29.01513,"İlçe"],["Zeytinburnu",40.98987,28.90375,"İlçe"],["Taksim",41.03805,28.98555,"Semt"],["Nişantaşı",41.05169,28.9917,"Semt"],["Mecidiyeköy",41.07004,28.99625,"Semt"],["Levent",41.08157,29.01695,"Semt"],["Etiler",41.08246,29.0376,"Semt"],["Bebek",41.07902,29.04396,"Semt"],["Ortaköy",41.05463,29.02819,"Semt"],["Moda",40.98117,29.02547,"Semt"],["Fenerbahçe",40.96961,29.03757,"Semt"],["Suadiye",40.96048,29.08441,"Semt"],["Bostancı",40.95393,29.0949,"Semt"],["Caddebostan",40.96702,29.06293,"Semt"],["Göztepe",40.97921,29.06263,"Semt"],["Erenköy",40.97167,29.07638,"Semt"],["Acıbadem",41.00233,29.0444,"Semt"],["Altunizade",41.02191,29.04831,"Semt"],["Kuzguncuk",41.03216,29.03603,"Semt"],["Beylerbeyi",41.04179,29.04655,"Semt"],["Çengelköy",41.05092,29.0538,"Semt"],["Kandilli",41.07261,29.0577,"Semt"],["Anadoluhisarı",41.08209,29.06705,"Semt"],["Rumelihisarı",41.08492,29.05671,"Semt"],["Emirgan",41.10313,29.05369,"Semt"],["İstinye",41.11505,29.05549,"Semt"],["Tarabya",41.13857,29.05304,"Semt"],["Yeniköy",41.12315,29.07061,"Semt"],["Kilyos",41.24534,29.0371,"Semt"],["Florya",40.9729,28.78761,"Semt"],["Yeşilköy",40.96265,28.82487,"Semt"],["Ataköy",40.98023,28.85623,"Semt"],["Merter",41.00762,28.89618,"Semt"],["Topkapı",41.02071,28.92817,"Semt"],["Aksaray",41.00831,28.95028,"Semt"],["Laleli",41.00957,28.95732,"Semt"],["Beyazıt",41.00972,28.96651,"Semt"],["Eminönü",41.01829,28.97002,"Semt"],["Karaköy",41.02286,28.97404,"Semt"],["Galata",41.02529,28.97279,"Semt"],["Cihangir",41.03304,28.98532,"Semt"],["Tophane",41.02732,28.98085,"Semt"],["Kasımpaşa",41.03504,28.96508,"Semt"],["Balat",41.032,28.94829,"Semt"],["Fener",41.0341,28.9497,"Semt"],["Eyüp",41.04784,28.93274,"Semt"],["Sultanahmet",41.00411,28.97691,"Semt"],["Kumkapı",41.00337,28.9629,"Semt"],["Samatya",41.00068,28.93267,"Semt"],["Yenikapı",41.00476,28.9524,"Semt"],["Vezneciler",41.01226,28.95951,"Semt"],["Şehzadebaşı",41.01306,28.95723,"Semt"],["Cağaloğlu",41.01189,28.97549,"Semt"],["Sirkeci",41.01502,28.97796,"Semt"],["Unkapanı",41.02212,28.96088,"Semt"],["Harbiye",41.04524,28.99101,"Semt"],["Maçka",41.04507,28.99603,"Semt"],["Teşvikiye",41.05194,28.99664,"Semt"],["Osmanbey",41.05278,28.9874,"Semt"],["Kurtuluş",41.04761,28.98074,"Semt"],["Feriköy",41.04908,28.97941,"Semt"],["Gayrettepe",41.06903,29.01112,"Semt"],["Zincirlikuyu",41.06589,29.01289,"Semt"],["Esentepe",41.07077,29.01081,"Semt"],["Maslak",41.11,29.02059,"Semt"],["Ayazağa",41.11575,28.99856,"Semt"],["Seyrantepe",41.10119,28.99573,"Semt"],["Alibeyköy",41.07914,28.94958,"Semt"],["Kemerburgaz",41.15916,28.91024,"Semt"],["Göktürk",41.17701,28.88366,"Semt"],["Halkalı",41.01848,28.76669,"Semt"],["Sefaköy",41.00426,28.79798,"Semt"],["Bahçeşehir",41.08441,28.67882,"Semt"],["İkitelli",41.06179,28.792,"Semt"],["Mahmutbey",41.05511,28.83063,"Semt"],["Kirazlı",41.03182,28.84229,"Semt"],["Yenibosna",40.9894,28.83682,"Semt"],["Şirinevler",40.99171,28.84641,"Semt"],["Kozyatağı",40.97749,29.09989,"Semt"],["İçerenköy",40.97896,29.12621,"Semt"],["Küçükyalı",40.94626,29.10717,"Semt"],["İdealtepe",40.93784,29.11423,"Semt"],["Soğanlık",40.91322,29.19243,"Semt"],["Yakacık",40.9191,29.22477,"Semt"],["Kurtköy",40.90989,29.29673,"Semt"],["Çamlıca",41.00649,29.0663,"Semt"],["Kısıklı",41.02222,29.0623,"Semt"],["Bulgurlu",41.01629,29.07626,"Semt"],["Dudullu",41.01537,29.16319,"Semt"],["Yukarı Dudullu",41.01107,29.15257,"Semt"],["Kavacık",41.09301,29.08619,"Semt"],["Paşabahçe",41.11587,29.09542,"Semt"],["Sarıgazi",41.01006,29.21244,"Semt"],["Cevizli",40.91008,29.15599,"Semt"],["Bağlarbaşı",41.02146,29.03687,"Semt"],["Selimiye",41.00584,29.01775,"Semt"],["Harem",41.00782,29.0126,"Semt"],["Haydarpaşa",40.99655,29.01926,"Semt"],["Söğütlüçeşme",40.99065,29.03791,"Semt"],["Hasanpaşa",40.99671,29.04409,"Semt"],["Koşuyolu",41.00694,29.03502,"Semt"],["Kalamış",40.97869,29.04017,"Semt"],["Feneryolu",40.9788,29.04883,"Semt"],["Ayrılık Çeşmesi",41.00008,29.03034,"Semt"],["Ünalan",40.99809,29.06003,"Semt"],["Yenisahra",40.98459,29.09043,"Semt"],["Kayışdağı",40.98469,29.13774,"Semt"],["Atakent",41.05533,28.78193,"Semt"],["Avcılar Merkez",40.98389,28.72222,"Semt"],["Gürpınar",40.98986,28.61105,"Semt"],["Kumburgaz",41.03111,28.45374,"Semt"],["Hadımköy",41.15856,28.62127,"Semt"],["Arnavutköy Merkez",41.18245,28.74266,"Semt"],["Habipler",41.13313,28.83903,"Semt"],["Okmeydanı",41.06238,28.96992,"Semt"],["Piyalepaşa",41.04826,28.96225,"Semt"],["Dolapdere",41.03844,28.97673,"Semt"],["Şişhane",41.02827,28.97272,"Semt"],["Tünel",41.02902,28.97481,"Semt"],["Kabataş",41.03394,28.99226,"Semt"],["Fındıklı",40.97136,29.13026,"Semt"],["Akaretler",41.04209,29.00286,"Semt"],["Balmumcu",41.05904,29.01477,"Semt"],["Dikilitaş",41.05543,29.00485,"Semt"],["Ulus",41.0636,29.0383,"Semt"],["Ortabahçe",41.02596,28.88952,"Semt"],["Baltalimanı",41.09556,29.05258,"Semt"],["Boyacıköy",41.10099,29.05287,"Semt"],["Sarıyer Merkez",41.16953,29.05552,"Semt"],["Rumelikavağı",41.18247,29.07341,"Semt"],["Anadolukavağı",41.17391,29.08869,"Semt"],["Bahçeköy",41.17458,28.99125,"Semt"],["Sabiha Gökçen Havalimanı",40.89433,29.31181,"Yer"],["İstanbul Havalimanı",41.27487,28.73227,"Yer"],["Atatürk Havalimanı",40.97975,28.82113,"Yer"],["Büyükada",40.85635,29.11904,"Yer"],["Heybeliada",40.87626,29.09103,"Yer"],["Burgazada",40.88028,29.06948,"Yer"],["Kınalıada",40.90889,29.0548,"Yer"],["Dolmabahçe Sarayı",41.03896,28.99977,"Yer"],["Topkapı Sarayı",41.01298,28.98407,"Yer"],["Ayasofya",41.00851,28.97999,"Yer"],["Sultanahmet Camii",41.00538,28.97685,"Yer"],["Kapalıçarşı",41.01096,28.96747,"Yer"],["Mısır Çarşısı",41.01648,28.97054,"Yer"],["Galata Kulesi",41.02564,28.97421,"Yer"],["Kız Kulesi",41.02105,29.00413,"Yer"],["Pierre Loti",41.05371,28.93354,"Yer"],["Miniatürk",41.05997,28.94877,"Yer"],["Vialand",41.07133,28.92355,"Yer"],["Belgrad Ormanı",41.18662,28.93355,"Yer"],["Emirgan Korusu",41.10901,29.05252,"Yer"],["Yıldız Parkı",41.0483,29.01542,"Yer"],["Maçka Parkı",41.04431,28.99328,"Yer"],["Gülhane Parkı",41.01303,28.9809,"Yer"],["Fenerbahçe Parkı",40.96782,29.03449,"Yer"],["İstiklal Caddesi",41.03386,28.97817,"Yer"],["Bağdat Caddesi",40.95651,29.08871,"Yer"],["Tüpraş Stadyumu",41.0395,28.99434,"Yer"],["Rams Park",41.10337,28.99095,"Yer"],["Atatürk Olimpiyat Stadyumu",41.07447,28.76566,"Yer"],["Boğaziçi Üniversitesi",41.08448,29.05359,"Yer"],["İstanbul Üniversitesi Beyazıt",41.01046,28.96062,"Yer"],["Yıldız Teknik Üniversitesi",41.05224,29.01053,"Yer"],["Marmara Üniversitesi Göztepe",40.98479,29.05178,"Yer"],["Harem Otogarı",41.01136,29.01138,"Yer"],["Büyük İstanbul Otogarı",41.04013,28.89457,"Yer"],["Haydarpaşa Garı",40.99655,29.01926,"Yer"],["Sirkeci Garı",41.01521,28.97635,"Yer"],["Çamlıca Kulesi",41.01637,29.06554,"Yer"],["Çamlıca Camii",41.03453,29.07059,"Yer"],["Rahmi Koç Müzesi",41.04197,28.94857,"Yer"],["İstanbul Modern",41.02591,28.98281,"Yer"],["Pera Müzesi",41.0318,28.9752,"Yer"],["Süleymaniye Camii",41.01623,28.96395,"Yer"],["Yerebatan Sarnıcı",41.00848,28.97838,"Yer"],["Eyüp Sultan Camii",41.04801,28.93375,"Yer"],["Rumeli Hisarı",41.08492,29.05671,"Yer"],["Anadolu Hisarı",41.08409,29.06837,"Yer"],["Ortaköy Camii",41.04729,29.02677,"Yer"],["Kadıköy Çarşı",40.9912,29.02585,"Yer"],["Beşiktaş İskelesi",41.04108,29.00736,"Yer"],["Kadıköy İskelesi",40.99291,29.02287,"Yer"],["Üsküdar İskelesi",41.02814,29.01529,"Yer"],["Eminönü İskelesi",41.01713,28.97627,"Yer"],["Karaköy İskelesi",41.02143,28.97673,"Yer"],["Kabataş İskelesi",41.03294,28.99415,"Yer"],["Bostancı İskelesi",40.95156,29.09426,"Yer"],["Acıbadem Hastanesi Kozyatağı",40.97639,29.09284,"Yer"],["Cerrahpaşa Tıp Fakültesi",41.00402,28.94155,"Yer"],["Çapa Tıp Fakültesi",41.0166,28.93294,"Yer"],["Şişli Etfal Hastanesi",41.05778,28.98957,"Yer"],["Okmeydanı Hastanesi",41.06449,28.97501,"Yer"],["Bakırköy Sahil",40.97365,28.86803,"Yer"],["Maltepe Sahil",40.92241,29.1266,"Yer"],["Kartal Sahil",40.88675,29.18663,"Yer"],["Pendik Sahil",40.85576,29.28575,"Yer"],["Tuzla Marina",40.82081,29.31935,"Yer"],["Viaport Marina",40.81724,29.31606,"Yer"],["İstanbul Kongre Merkezi",41.04627,28.98896,"Yer"],["Lütfi Kırdar",41.04748,28.98981,"Yer"],["Volkswagen Arena",41.10873,29.00768,"Yer"],["Sinan Erdem Spor Salonu",40.98859,28.85399,"Yer"],["Ataköy Marina",40.97113,28.87613,"Yer"]];
+</script>
+<script>// Yazım hatasını affeden yer arama. Tarayıcıda window.Bul, Node'da module.exports.
+// "sultanamet", "mecidiykoy", "kadikoy", "besiktass", "uskudar iskle" gibi yazımları doğru yere eşler.
+// Eksik / fazla / yanlış harf ve yer değiştirmiş iki harf birer hata sayılır; kelime ne kadar uzunsa o kadar hata affedilir.
+(function (root) {
+  const KATLA = { ı: 'i', ğ: 'g', ü: 'u', ş: 's', ö: 'o', ç: 'c', â: 'a', î: 'i', û: 'u', w: 'v', q: 'k', x: 'ks' };
+  // küçük harf, Türkçe karakter ve noktalama farkı yok, çift harf tek (mecidiyeköyy = mecidiyekoy)
+  function norm(s) {
+    return String(s).toLocaleLowerCase('tr').replace(/[ığüşöçâîûwqx]/g, (c) => KATLA[c]).replace(/[^a-z0-9]+/g, ' ')
+      .replace(/([a-z])\1+/g, '$1').trim();
+  }
+  // kelime uzunluğuna göre affedilen hata sayısı
+  const tolerans = (n) => (n <= 3 ? 0 : n <= 5 ? 1 : n <= 9 ? 2 : 3);
+
+  // a'nın, b'nin herhangi bir başına (önekine) en az kaç hatayla benzediği (yer değiştirme dahil). k'yı aşarsa Infinity.
+  const satir = [new Int32Array(64), new Int32Array(64), new Int32Array(64)];
+  function onekMesafe(a, b, k) {
+    const n = a.length, m = Math.min(b.length, n + k);
+    if (n > 60 || m > 60) return Infinity;
+    let [p2, p1, c] = satir;
+    for (let j = 0; j <= m; j++) p1[j] = j;
+    for (let i = 1; i <= n; i++) {
+      c[0] = i; let enAz = i;
+      for (let j = 1; j <= m; j++) {
+        const y = a[i - 1] === b[j - 1] ? 0 : 1;
+        let v = Math.min(p1[j] + 1, c[j - 1] + 1, p1[j - 1] + y);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+        c[j] = v; if (v < enAz) enAz = v;
+      }
+      if (enAz > k) return Infinity;
+      [p2, p1, c] = [p1, c, p2];
+    }
+    let en = Infinity;
+    for (let j = Math.max(0, n - k); j <= m; j++) if (p1[j] < en) en = p1[j];
+    return en <= k ? en : Infinity;
+  }
+  // ilk harfler hiç tutmuyorsa (ve yer değiştirme de değilse) uğraşma: aramayı hızlı tutar
+  const basUyar = (a, b) => a[0] === b[0] || a[0] === b[1] || a[1] === b[0];
+
+  // kayitlar: [{ad, oncelik (küçük önce), ...}]
+  function dizin(kayitlar) {
+    const K = kayitlar.map((k) => { const n = norm(k.ad); return { k, n, t: n.split(' '), s: n.replace(/ /g, '') }; });
+    function ara(sorgu, limit = 8) {
+      const q = norm(sorgu); if (q.length < 2) return [];
+      const qt = q.split(' '), qs = q.replace(/ /g, ''), out = [];
+      for (const e of K) {
+        let p;
+        if (e.n.startsWith(q)) p = 0;
+        else if (qt.length > 1 && e.s.startsWith(qs)) p = 0.2;   // "sultan ahmet" → Sultanahmet
+        else if (qt.every((w) => e.t.some((t) => t.startsWith(w)))) p = e.t[0].startsWith(qt[0]) ? 1 : 1.3;
+        else if (qs.length >= 3 && e.s.includes(qs)) p = 2;
+        else if (qs.length >= 4) {
+          // bütün olarak (boşluk farkı yok sayılır: "sultan ahmet" = "sultanahmet")
+          let d = basUyar(qs, e.s) ? onekMesafe(qs, e.s, tolerans(qs.length)) : Infinity;
+          // kelime kelime: her yazılan kelime adın bir kelimesine benzemeli
+          if (qt.length > 1 || !isFinite(d)) {
+            let top = 0;
+            for (const w of qt) {
+              let en = Infinity;
+              for (const t of e.t) {
+                if (t.startsWith(w)) { en = 0; break; }
+                if (w.length >= 4 && basUyar(w, t)) en = Math.min(en, onekMesafe(w, t, tolerans(w.length)));
+              }
+              top += en; if (!isFinite(top)) break;
+            }
+            d = Math.min(d, top);
+          }
+          if (isFinite(d)) p = 3 + d;
+        }
+        if (p !== undefined) out.push({ k: e.k, puan: p + (e.k.oncelik || 0) * 0.15, duzeltme: p >= 3, n: e.n });
+      }
+      out.sort((a, b) => a.puan - b.puan || a.k.ad.length - b.k.ad.length);
+      // doğru yazılmış bir eşleşme varsa tahminî düzeltmeleri gösterme
+      if (out.length && !out[0].duzeltme) for (let i = out.length - 1; i >= 0; i--) if (out[i].duzeltme) out.splice(i, 1);
+      // aynı adı bir kez göster; otobüs durağı fazlası listeyi boğmasın
+      const gor = new Set(), son = []; let oto = 0;
+      for (const r of out) {
+        if (gor.has(r.n)) continue;
+        if (r.k.otobus && ++oto > 3) continue;
+        gor.add(r.n); son.push(r);
+        if (son.length >= limit) break;
+      }
+      return son;
+    }
+    return { ara };
+  }
+
+  const api = { norm, dizin, onekMesafe };
+  if (typeof module !== 'undefined') module.exports = api; else root.Bul = api;
+})(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>// Rota motoru: yürüme + toplu taşıma (raylı, vapur, Metrobüs, İETT otobüsü), en hızlı yolu Dijkstra ile bulur.
 // Tarayıcıda window.Rota, Node'da module.exports olarak çalışır.
@@ -863,13 +962,13 @@ const oneriUl = $('#oneri');
 let aktifGir = null, oneriler = [], oneriSec = -1, aramaZaman = 0, aramaNo = 0;
 function oneriGoster() {
   if (!oneriler.length) { oneriUl.hidden = true; return; }
-  oneriUl.innerHTML = oneriler.map((o, i) => `<li role="option" data-i="${i}" aria-selected="${i === oneriSec}">${o.yakin ? `<i class="tur-nokta" style="background:${o.renk}"></i>` : o.avm ? CANTA : o.hatlar ? `<span class="rozetler">${tekil(o.hatlar).slice(0, 3).map(rozet).join('')}</span>` : '<svg viewBox="0 0 24 24" style="width:20px;height:20px;flex:none;color:#a8958c"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>'}<span><span class="ad">${esc(o.ad)}</span><span class="alt">${esc(o.alt || '')}</span></span></li>`).join('');
+  oneriUl.innerHTML = oneriler.map((o, i) => `<li role="option" data-i="${i}" aria-selected="${i === oneriSec}">${o.yakin ? `<i class="tur-nokta" style="background:${o.renk}"></i>` : o.avm ? CANTA : o.hatlar ? `<span class="rozetler">${[...new Set(tekil(o.hatlar).map(rozet))].slice(0, 3).join('')}</span>` : '<svg viewBox="0 0 24 24" style="width:20px;height:20px;flex:none;color:#a8958c"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>'}<span><span class="ad">${esc(o.ad)}</span><span class="alt">${esc(o.alt || '')}</span></span></li>`).join('');
   oneriUl.style.top = (aktifGir.closest('.alan').offsetTop + 54) + 'px';
   oneriUl.hidden = false;
 }
 function oneriSecildi(o) {
   const uc = aktifGir.id.slice(3);
-  oneriUl.hidden = true; oneriler = [];
+  oneriUl.hidden = true; oneriler = []; hayaletSil(aktifGir);
   aktifGir.blur();
   if (o.yakin) { $('#girB').value = ''; return enYakinTur(o.yakin); }
   yerAta(uc, { lat: o.lat, lon: o.lon, ad: o.ad });
@@ -877,22 +976,21 @@ function oneriSecildi(o) {
 oneriUl.addEventListener('pointerdown', (e) => { const li = e.target.closest('li'); if (li) { e.preventDefault(); oneriSecildi(oneriler[+li.dataset.i]); } });
 for (const g of [$('#girA'), $('#girV'), $('#girB')]) {
   g.addEventListener('focus', () => { aktifGir = g; g.select(); if (mobil()) panelBoy('buyuk'); });
-  g.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== g) oneriUl.hidden = true; }, 150));
+  g.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== g) { if (aktifGir === g) oneriUl.hidden = true; hayaletSil(g); } }, 150));
   g.addEventListener('input', () => {
     aktifGir = g; const q = trN(g.value); oneriSec = -1;
-    if (q.length < 2) { oneriler = []; oneriGoster(); return; }
-    const yerel = DURAKLAR.map((d) => [d, d.n.startsWith(q) ? 0 : d.n.includes(' ' + q) ? 1 : d.n.includes(q) ? 2 : 9]).filter((x) => x[1] < 9).sort((a, b) => a[1] - b[1] || a[0].otobus - b[0].otobus || a[0].ad.length - b[0].ad.length).slice(0, 5)
-      .map(([d]) => ({ ad: d.ad, alt: [...new Set(d.hatlar.map((h) => TUR_AD[h.kind]))].join(' · ') + ' durağı', lat: d.lat, lon: d.lon, hatlar: d.hatlar }));
-    const avmO = AVMLER.map((a) => [a, a.n.startsWith(q) ? 0 : a.n.includes(q) ? 1 : (q.length >= 3 && 'avm alisveris merkezi'.includes(q)) ? 2 : 9]).filter((x) => x[1] < 9).sort((a, b) => a[1] - b[1]).slice(0, q.length >= 3 && 'avm'.startsWith(q.slice(0, 3)) ? 8 : 3)
-      .map(([a]) => ({ ad: a.ad, alt: 'AVM' + (a.yakin ? ' · ' + a.yakin.d.ad + ' durağına ' + mYaz(a.yakin.m) : ''), lat: a.lat, lon: a.lon, avm: true }));
-    yerel.unshift(...avmO);
+    if (q.length < 2) { oneriler = []; oneriGoster(); hayaletSil(g); return; }
+    // yazım hatasını affeden yerel arama (duraklar, semtler, AVM'ler)
+    const yerel = dizinAl().ara(g.value, 7).map(({ k, duzeltme }, i) => ({ ...k, alt: (duzeltme && i === 0 ? 'Bunu mu demek istedin? · ' : '') + k.alt, duz: duzeltme }));
+    // "avm" yazınca bütün AVM'ler
+    if (q.length >= 3 && ('avm alisveris merkezi'.startsWith(q) || q === 'avm')) yerel.unshift(...AVMLER.slice(0, 8).map(avmOneri));
     // "marmaray", "en yakın metro", "iskele"... → en hızlı varılan o türden durak
     if (g.id === 'girB' && q.length >= 3) {
       const kel = q.split(' ').filter((w) => w.length >= 3 && !['yakin', 'en', 'durak', 'istasyon'].includes(w));
       const yt = YAKIN_TUR.filter(([k, ad, , es]) => kel.some((w) => es.some((e) => e.startsWith(w))));
       yerel.unshift(...yt.map(([k, ad, renk]) => ({ ad: `En yakın ${ad}${k === 'ferry' ? '' : ' durağı'}`, alt: S.A ? `${S.A.ad} noktasından en hızlı varılan` : 'Konumundan en hızlı varılan', yakin: k, renk })));
     }
-    oneriler = yerel; oneriGoster();
+    oneriler = yerel; oneriGoster(); hayaletCiz(g);
     clearTimeout(aramaZaman);
     const no = ++aramaNo;
     aramaZaman = setTimeout(async () => {
@@ -901,11 +999,15 @@ for (const g of [$('#girA'), $('#girV'), $('#girB')]) {
         const j = await r.json(); if (no !== aramaNo) return;
         const uzak = (j.features || []).map((f) => ({ ...photonAd(f.properties), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }))
           .filter((o) => !yerel.some((y) => R.mesafe([y.lat, y.lon], [o.lat, o.lon]) < 150));
-        oneriler = yerel.concat(uzak).slice(0, 8); oneriGoster();
+        oneriler = yerel.concat(uzak).slice(0, 8); oneriGoster(); hayaletCiz(g);
       } catch (e) {}
     }, 280);
   });
   g.addEventListener('keydown', (e) => {
+    if ((e.key === 'Tab' || (e.key === 'ArrowRight' && g.selectionStart === g.value.length)) && hayalet.has(g) && !e.shiftKey) {
+      e.preventDefault(); oneriSecildi(hayalet.get(g)); return;
+    }
+    if (e.key === 'Enter' && oneriler.length && aktifGir === g) { e.preventDefault(); oneriSecildi(oneriler[oneriUl.hidden ? 0 : Math.max(0, oneriSec)]); return; }
     if (oneriUl.hidden || !oneriler.length) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); oneriSec = (oneriSec + (e.key === 'ArrowDown' ? 1 : -1) + oneriler.length) % oneriler.length; oneriGoster(); }
     else if (e.key === 'Enter') { e.preventDefault(); oneriSecildi(oneriler[Math.max(0, oneriSec)]); }
@@ -1468,7 +1570,7 @@ $('#pKopya').onclick = async () => {
 $('#pSistem').onclick = async () => { try { await navigator.share({ title: 'Efendi Rota', text: pMetin, url: $('#pLink').value }); } catch (e) {} };
 
 // ---- kendini yenileme: sitede yeni sürüm yayınlanınca fark et ----
-const SURUM = 'c31aec3aa3';
+const SURUM = '28fcb6cc76';
 let yeniVar = false;
 async function surumBak() {
   if (!webde || yeniVar) return;
@@ -1546,6 +1648,31 @@ async function otobusIyilestir(liste) {
       guncelle();
     } catch (e) { return; }
   }
+}
+
+// ---------- arama sözlüğü ve yazarken tamamlama
+let dizin = null;
+const avmOneri = (a) => ({ ad: a.ad, alt: 'AVM' + (a.yakin ? ' · ' + a.yakin.d.ad + ' durağına ' + mYaz(a.yakin.m) : ''), lat: a.lat, lon: a.lon, avm: true, oncelik: 0.5 });
+function dizinAl() {
+  if (dizin) return dizin;
+  const durak = DURAKLAR.map((d) => ({ ad: d.ad, alt: [...new Set(d.hatlar.map((h) => TUR_AD[h.kind]))].join(' · ') + ' durağı', lat: d.lat, lon: d.lon, hatlar: d.hatlar, otobus: d.otobus, oncelik: d.otobus ? 2 : 0 }));
+  const yer = (window.YERLER || []).map(([ad, lat, lon, tur]) => ({ ad, alt: tur === 'Yer' ? 'İstanbul' : tur, lat, lon, oncelik: 0.3 }));
+  return (dizin = Bul.dizin(yer.concat(AVMLER.map(avmOneri), durak)));
+}
+// yazılanın devamını kutunun içinde soluk göster; Tab ya da → ile kabul
+const hayalet = new Map();
+function hayaletSil(g) { hayalet.delete(g); const h = g.parentNode.querySelector('.hayalet'); if (h) h.textContent = ''; }
+function hayaletCiz(g) {
+  const o = oneriler[0], v = g.value;
+  if (!o || o.duz || o.yakin || document.activeElement !== g || g.selectionStart !== v.length) return hayaletSil(g);
+  // Türkçe harf farkını yok say (besikt → Beşiktaş), harf sayısı aynı kalsın
+  const kat = (x) => x.toLocaleLowerCase('tr').replace(/[ığüşöç]/g, (c) => 'igusoc'['ığüşöç'.indexOf(c)]);
+  if (!kat(o.ad).startsWith(kat(v)) || o.ad.length === v.length) return hayaletSil(g);
+  let h = g.parentNode.querySelector('.hayalet');
+  if (!h) { h = document.createElement('span'); h.className = 'hayalet'; h.setAttribute('aria-hidden', 'true'); g.parentNode.insertBefore(h, g); }
+  h.style.left = g.offsetLeft + 'px'; h.style.width = g.offsetWidth + 'px';
+  h.innerHTML = `<i>${esc(v)}</i>${esc(o.ad.slice(v.length))}`;
+  hayalet.set(g, o);
 }
 }
 </script>

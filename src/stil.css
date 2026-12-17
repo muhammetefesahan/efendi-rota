@@ -271,3 +271,10 @@ input{-webkit-user-select:text;user-select:text}
 .serit .mola{flex:0 0 4px;background:var(--teal);border-radius:2px}
 .adim.mola .ic b{color:var(--teal)}
 @media (max-width:720px){.ipucu{display:flex;justify-content:flex-end}.ipucu span{display:none}}
+
+/* yazarken tamamlama */
+.alan{position:relative}
+.alan input{position:relative;z-index:1}
+.hayalet{position:absolute;top:0;bottom:0;display:flex;align-items:center;font-size:16px;font-weight:700;color:#7d6b64;white-space:pre;overflow:hidden;pointer-events:none}
+.hayalet:empty{display:none}
+.hayalet i{font-style:normal;color:transparent}

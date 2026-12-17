@@ -214,13 +214,13 @@ const oneriUl = $('#oneri');
 let aktifGir = null, oneriler = [], oneriSec = -1, aramaZaman = 0, aramaNo = 0;
 function oneriGoster() {
   if (!oneriler.length) { oneriUl.hidden = true; return; }
-  oneriUl.innerHTML = oneriler.map((o, i) => `<li role="option" data-i="${i}" aria-selected="${i === oneriSec}">${o.yakin ? `<i class="tur-nokta" style="background:${o.renk}"></i>` : o.avm ? CANTA : o.hatlar ? `<span class="rozetler">${tekil(o.hatlar).slice(0, 3).map(rozet).join('')}</span>` : '<svg viewBox="0 0 24 24" style="width:20px;height:20px;flex:none;color:#a8958c"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>'}<span><span class="ad">${esc(o.ad)}</span><span class="alt">${esc(o.alt || '')}</span></span></li>`).join('');
+  oneriUl.innerHTML = oneriler.map((o, i) => `<li role="option" data-i="${i}" aria-selected="${i === oneriSec}">${o.yakin ? `<i class="tur-nokta" style="background:${o.renk}"></i>` : o.avm ? CANTA : o.hatlar ? `<span class="rozetler">${[...new Set(tekil(o.hatlar).map(rozet))].slice(0, 3).join('')}</span>` : '<svg viewBox="0 0 24 24" style="width:20px;height:20px;flex:none;color:#a8958c"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>'}<span><span class="ad">${esc(o.ad)}</span><span class="alt">${esc(o.alt || '')}</span></span></li>`).join('');
   oneriUl.style.top = (aktifGir.closest('.alan').offsetTop + 54) + 'px';
   oneriUl.hidden = false;
 }
 function oneriSecildi(o) {
   const uc = aktifGir.id.slice(3);
-  oneriUl.hidden = true; oneriler = [];
+  oneriUl.hidden = true; oneriler = []; hayaletSil(aktifGir);
   aktifGir.blur();
   if (o.yakin) { $('#girB').value = ''; return enYakinTur(o.yakin); }
   yerAta(uc, { lat: o.lat, lon: o.lon, ad: o.ad });
@@ -228,22 +228,21 @@ function oneriSecildi(o) {
 oneriUl.addEventListener('pointerdown', (e) => { const li = e.target.closest('li'); if (li) { e.preventDefault(); oneriSecildi(oneriler[+li.dataset.i]); } });
 for (const g of [$('#girA'), $('#girV'), $('#girB')]) {
   g.addEventListener('focus', () => { aktifGir = g; g.select(); if (mobil()) panelBoy('buyuk'); });
-  g.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== g) oneriUl.hidden = true; }, 150));
+  g.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== g) { if (aktifGir === g) oneriUl.hidden = true; hayaletSil(g); } }, 150));
   g.addEventListener('input', () => {
     aktifGir = g; const q = trN(g.value); oneriSec = -1;
-    if (q.length < 2) { oneriler = []; oneriGoster(); return; }
-    const yerel = DURAKLAR.map((d) => [d, d.n.startsWith(q) ? 0 : d.n.includes(' ' + q) ? 1 : d.n.includes(q) ? 2 : 9]).filter((x) => x[1] < 9).sort((a, b) => a[1] - b[1] || a[0].otobus - b[0].otobus || a[0].ad.length - b[0].ad.length).slice(0, 5)
-      .map(([d]) => ({ ad: d.ad, alt: [...new Set(d.hatlar.map((h) => TUR_AD[h.kind]))].join(' · ') + ' durağı', lat: d.lat, lon: d.lon, hatlar: d.hatlar }));
-    const avmO = AVMLER.map((a) => [a, a.n.startsWith(q) ? 0 : a.n.includes(q) ? 1 : (q.length >= 3 && 'avm alisveris merkezi'.includes(q)) ? 2 : 9]).filter((x) => x[1] < 9).sort((a, b) => a[1] - b[1]).slice(0, q.length >= 3 && 'avm'.startsWith(q.slice(0, 3)) ? 8 : 3)
-      .map(([a]) => ({ ad: a.ad, alt: 'AVM' + (a.yakin ? ' · ' + a.yakin.d.ad + ' durağına ' + mYaz(a.yakin.m) : ''), lat: a.lat, lon: a.lon, avm: true }));
-    yerel.unshift(...avmO);
+    if (q.length < 2) { oneriler = []; oneriGoster(); hayaletSil(g); return; }
+    // yazım hatasını affeden yerel arama (duraklar, semtler, AVM'ler)
+    const yerel = dizinAl().ara(g.value, 7).map(({ k, duzeltme }, i) => ({ ...k, alt: (duzeltme && i === 0 ? 'Bunu mu demek istedin? · ' : '') + k.alt, duz: duzeltme }));
+    // "avm" yazınca bütün AVM'ler
+    if (q.length >= 3 && ('avm alisveris merkezi'.startsWith(q) || q === 'avm')) yerel.unshift(...AVMLER.slice(0, 8).map(avmOneri));
     // "marmaray", "en yakın metro", "iskele"... → en hızlı varılan o türden durak
     if (g.id === 'girB' && q.length >= 3) {
       const kel = q.split(' ').filter((w) => w.length >= 3 && !['yakin', 'en', 'durak', 'istasyon'].includes(w));
       const yt = YAKIN_TUR.filter(([k, ad, , es]) => kel.some((w) => es.some((e) => e.startsWith(w))));
       yerel.unshift(...yt.map(([k, ad, renk]) => ({ ad: `En yakın ${ad}${k === 'ferry' ? '' : ' durağı'}`, alt: S.A ? `${S.A.ad} noktasından en hızlı varılan` : 'Konumundan en hızlı varılan', yakin: k, renk })));
     }
-    oneriler = yerel; oneriGoster();
+    oneriler = yerel; oneriGoster(); hayaletCiz(g);
     clearTimeout(aramaZaman);
     const no = ++aramaNo;
     aramaZaman = setTimeout(async () => {
@@ -252,11 +251,15 @@ for (const g of [$('#girA'), $('#girV'), $('#girB')]) {
         const j = await r.json(); if (no !== aramaNo) return;
         const uzak = (j.features || []).map((f) => ({ ...photonAd(f.properties), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }))
           .filter((o) => !yerel.some((y) => R.mesafe([y.lat, y.lon], [o.lat, o.lon]) < 150));
-        oneriler = yerel.concat(uzak).slice(0, 8); oneriGoster();
+        oneriler = yerel.concat(uzak).slice(0, 8); oneriGoster(); hayaletCiz(g);
       } catch (e) {}
     }, 280);
   });
   g.addEventListener('keydown', (e) => {
+    if ((e.key === 'Tab' || (e.key === 'ArrowRight' && g.selectionStart === g.value.length)) && hayalet.has(g) && !e.shiftKey) {
+      e.preventDefault(); oneriSecildi(hayalet.get(g)); return;
+    }
+    if (e.key === 'Enter' && oneriler.length && aktifGir === g) { e.preventDefault(); oneriSecildi(oneriler[oneriUl.hidden ? 0 : Math.max(0, oneriSec)]); return; }
     if (oneriUl.hidden || !oneriler.length) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); oneriSec = (oneriSec + (e.key === 'ArrowDown' ? 1 : -1) + oneriler.length) % oneriler.length; oneriGoster(); }
     else if (e.key === 'Enter') { e.preventDefault(); oneriSecildi(oneriler[Math.max(0, oneriSec)]); }
@@ -897,5 +900,30 @@ async function otobusIyilestir(liste) {
       guncelle();
     } catch (e) { return; }
   }
+}
+
+// ---------- arama sözlüğü ve yazarken tamamlama
+let dizin = null;
+const avmOneri = (a) => ({ ad: a.ad, alt: 'AVM' + (a.yakin ? ' · ' + a.yakin.d.ad + ' durağına ' + mYaz(a.yakin.m) : ''), lat: a.lat, lon: a.lon, avm: true, oncelik: 0.5 });
+function dizinAl() {
+  if (dizin) return dizin;
+  const durak = DURAKLAR.map((d) => ({ ad: d.ad, alt: [...new Set(d.hatlar.map((h) => TUR_AD[h.kind]))].join(' · ') + ' durağı', lat: d.lat, lon: d.lon, hatlar: d.hatlar, otobus: d.otobus, oncelik: d.otobus ? 2 : 0 }));
+  const yer = (window.YERLER || []).map(([ad, lat, lon, tur]) => ({ ad, alt: tur === 'Yer' ? 'İstanbul' : tur, lat, lon, oncelik: 0.3 }));
+  return (dizin = Bul.dizin(yer.concat(AVMLER.map(avmOneri), durak)));
+}
+// yazılanın devamını kutunun içinde soluk göster; Tab ya da → ile kabul
+const hayalet = new Map();
+function hayaletSil(g) { hayalet.delete(g); const h = g.parentNode.querySelector('.hayalet'); if (h) h.textContent = ''; }
+function hayaletCiz(g) {
+  const o = oneriler[0], v = g.value;
+  if (!o || o.duz || o.yakin || document.activeElement !== g || g.selectionStart !== v.length) return hayaletSil(g);
+  // Türkçe harf farkını yok say (besikt → Beşiktaş), harf sayısı aynı kalsın
+  const kat = (x) => x.toLocaleLowerCase('tr').replace(/[ığüşöç]/g, (c) => 'igusoc'['ığüşöç'.indexOf(c)]);
+  if (!kat(o.ad).startsWith(kat(v)) || o.ad.length === v.length) return hayaletSil(g);
+  let h = g.parentNode.querySelector('.hayalet');
+  if (!h) { h = document.createElement('span'); h.className = 'hayalet'; h.setAttribute('aria-hidden', 'true'); g.parentNode.insertBefore(h, g); }
+  h.style.left = g.offsetLeft + 'px'; h.style.width = g.offsetWidth + 'px';
+  h.innerHTML = `<i>${esc(v)}</i>${esc(o.ad.slice(v.length))}`;
+  hayalet.set(g, o);
 }
 }
